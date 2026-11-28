@@ -31,9 +31,12 @@ proof text -> surface AST -> theory elaboration -> core entries -> ProofLogic va
 - `source/ProofElaboration.py`, `source/ProofContext.py` — surface AST, source spans, elaborated entries, and lexical context.
 - `source/ProofLogic.py` — independent kernel validation, scopes, inference rules, and theorem promotion.
 - `source/ProofJustification.py` — justification and rule-alias parsing.
-- `source/Definitions.py` — the definition facility: a `Definition` names a symbol by a sentence and carries the evidence that the thing exists; a theory registers its definitions and a proof cites one by its title (set theory's are `SET_DEFINITIONS` in `source/SetTheory.py`).
+- `source/Definitions.py` — the definition facility: a `Definition` names a symbol by a sentence and carries the evidence that the thing exists; a theory registers its definitions and a proof cites one by its title (set theory's are `SET_DEFINITIONS` in `source/NaiveSetTheory.py`).
 - `source/Notation.py` — rewrites accepted symbols (`∈`, `∪`, `∀`, …) into ordinary surface syntax; each theory's notation table is a field of `TheoryEnvironment` (`source/ProofElaboration.py`), which refuses two theories that read one symbol differently.
-- `source/SetTheory.py`, `source/NatThry.py`, `source/NumberTheory.py`, `source/OrderTheory.py`, `source/DiscreteMath.py`, and `source/DiscreteMathCore.py` — theory extensions.
+- `source/ZFC.py` — the axioms of set theory, in the language of `In` and `=` alone: it declares `In`, registers the axiom rules and nothing else, and imports only the logic backend (`pytest_tests/test_set_theory_layers.py` holds it to that).
+- `source/NaiveSetTheory.py` — sets by their defining properties, built on ZFC: set syntax and phrases, `Set property`, the set operations as definitions, finiteness and cardinality.
+- `source/SetTheory.py` — the two together as `SET_THEORY_ENVIRONMENT`, which the other theories extend; it only re-exports.
+- `source/NatThry.py`, `source/NumberTheory.py`, `source/OrderTheory.py`, `source/DiscreteMath.py`, and `source/DiscreteMathCore.py` — theory extensions.
 - `source/validate_all_proofs.py` — proof-fixture runner: files of several proofs, theorem promotion within a file, `Use NAME.` of another file, and the saved-results options.
 - `source/SavedChecks.py` — saved results: a content-addressed store of what a run checked, so that a later run need not check it again.
 - `source/test_runner_NatNum.py` — compatibility entry point for the natural-number fixture suite.
