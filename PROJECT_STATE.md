@@ -33,7 +33,7 @@ proof text -> surface AST -> theory elaboration -> core entries -> ProofLogic va
 - `source/ProofJustification.py` — justification and rule-alias parsing.
 - `source/Definitions.py` — the definition facility: a `Definition` names a symbol by a sentence and carries the evidence that the thing exists; a theory registers its definitions and a proof cites one by its title (set theory's are `SET_DEFINITIONS` in `source/NaiveSetTheory.py`).
 - `source/Notation.py` — rewrites accepted symbols (`∈`, `∪`, `∀`, …) into ordinary surface syntax; each theory's notation table is a field of `TheoryEnvironment` (`source/ProofElaboration.py`), which refuses two theories that read one symbol differently.
-- `source/ZFC.py` — the axioms of set theory, in the language of `In` and `=` alone: it declares `In`, registers the axiom rules and nothing else, and imports only the logic backend (`pytest_tests/test_set_theory_layers.py` holds it to that).
+- `source/ZFC.py` — the axioms of set theory, in the language of `In` and `=` alone: it declares `In`, registers the axiom rules and nothing else, and imports only the logic backend; every axiom is a sentence in `In` and `=` (`pytest_tests/test_set_theory_layers.py` holds it to both).
 - `source/NaiveSetTheory.py` — sets by their defining properties, built on ZFC: set syntax and phrases, `Set property`, the set operations as definitions, finiteness and cardinality.
 - `source/SetTheory.py` — the two together as `SET_THEORY_ENVIRONMENT`, which the other theories extend; it only re-exports.
 - `source/NatThry.py`, `source/NumberTheory.py`, `source/OrderTheory.py`, `source/DiscreteMath.py`, and `source/DiscreteMathCore.py` — theory extensions.

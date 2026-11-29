@@ -13,6 +13,7 @@ The builders below write each axiom with the names of its bound variables as
 parameters, so a test can say exactly which shape it means.
 """
 
+import itertools
 from pathlib import Path
 
 import pytest
@@ -53,21 +54,28 @@ def _power_set(set_term=None, *, x="X", y="Y", u="u", w=None):
     return body if set_term is not None else fl.ForAll(x, body)
 
 
-def _infinity(x="X", y="y", s="S", u="u", *, empty=st.EMPTY_SET, container=None,
-              guard=None, member=None, successor=None, target=None, closure=fl.Implies,
-              x_quantifier=fl.Exists, y_quantifier=fl.ForAll, s_quantifier=fl.Exists,
-              u_quantifier=fl.ForAll):
-    """`exists x, (0 in x and forall y, (y in x -> exists s, (forall u, (u in s <->
-    (u in y or u = y)) and s in x)))`, with the pieces a test wants to break
-    as keyword arguments: `empty` and `container` for `0 in x`, `guard` for
-    `y in x`, `successor` for the biconditional, `member` and `target` for `s
-    in x`, `closure` for the connective after `forall y`, and the four
-    quantifiers."""
-    X, Y, S, U = v(x), v(y), v(s), v(u)
+def _infinity(x="X", y="y", s="S", u="u", e="e", z="z", *, empty_member=None,
+              e_target=None, emptiness_of=None, guard=None, member=None, successor=None,
+              target=None, top=fl.And, closure=fl.Implies, x_quantifier=fl.Exists,
+              e_quantifier=fl.Exists, z_quantifier=fl.ForAll, y_quantifier=fl.ForAll,
+              s_quantifier=fl.Exists, u_quantifier=fl.ForAll):
+    """`exists x, ((exists e, (e in x and forall z, not z in e)) and forall y, (y in x
+    -> exists s, (forall u, (u in s <-> (u in y or u = y)) and s in x)))`, with the
+    pieces a test wants to break as keyword arguments: `empty_member` for the whole
+    first part, or `e_target` for the set `e` belongs to and `emptiness_of` for
+    the set that has no members; `guard` for `y in x`, `successor` for the
+    biconditional, `member` and `target` for `s in x`, `top` and `closure` for the
+    connectives, and the five quantifiers."""
+    X, E, Y, S, U, Z = v(x), v(e), v(y), v(s), v(u), v(z)
     if successor is None:
         successor = fl.Iff(_in(U, S), fl.Or(_in(U, Y), fl.Equals(U, Y)))
-    return x_quantifier(x, fl.And(
-        _in(empty, X if container is None else container),
+    if empty_member is None:
+        empty_member = e_quantifier(e, fl.And(
+            _in(E, X if e_target is None else e_target),
+            z_quantifier(z, fl.Not(_in(Z, E if emptiness_of is None else emptiness_of))),
+        ))
+    return x_quantifier(x, top(
+        empty_member,
         y_quantifier(y, closure(
             _in(Y, X) if guard is None else guard,
             s_quantifier(s, fl.And(
@@ -440,7 +448,20 @@ def test_infinity_accepts_the_axiom():
 
 
 def test_infinity_accepts_any_names_for_its_binders():
-    assert INFINITY.applies([], _infinity(x="I", y="n", s="m", u="t"))
+    assert INFINITY.applies([], _infinity(x="I", y="n", s="m", u="t", e="o", z="w"))
+
+
+@pytest.mark.parametrize("names", [
+    dict(e="y"), dict(e="S"), dict(e="u"),
+    dict(z="X"), dict(z="y"), dict(z="S"), dict(z="u"),
+    dict(u="X"),
+], ids=_binder_ids)
+def test_infinity_accepts_a_name_that_another_binder_uses_in_its_own_scope(names):
+    # The empty member's binders have a scope of their own, so `e` and `z` may
+    # be named like binders of the closure; the sentence is the same. So is the
+    # one that names `u` `X`: nothing inside the scope of `u` uses `X`, and the
+    # `X` after it is the outer one, which that quantifier does not bind.
+    assert INFINITY.applies([], _infinity(**names))
 
 
 def test_infinity_accepts_the_successor_written_either_way_round():
@@ -456,9 +477,23 @@ def test_infinity_takes_no_cited_lines():
 
 def _infinity_near_misses():
     X, Y, S, U = v("X"), v("y"), v("S"), v("u")
+    E, Z = v("e"), v("z")
     return {
-        "the empty set is not required": _infinity(empty=c("a")),
-        "the empty set belongs to another set": _infinity(container=c("Z")),
+        "another set is the one with no members": _infinity(emptiness_of=c("a")),
+        "the set itself has no members": _infinity(emptiness_of=X),
+        "the member with no members belongs to another set": _infinity(e_target=c("Z")),
+        "a member is required and need not be empty": _infinity(empty_member=fl.Exists("e", _in(E, X))),
+        "the member is disjoint from the set, not empty": _infinity(empty_member=fl.Exists("e", fl.And(
+            _in(E, X), fl.ForAll("z", fl.Not(fl.And(_in(Z, E), _in(Z, X))))))),
+        "the member contains the set, not the other way round": _infinity(empty_member=fl.Exists("e", fl.And(
+            _in(X, E), fl.ForAll("z", fl.Not(_in(Z, E)))))),
+        "every member is empty, not some member": _infinity(e_quantifier=fl.ForAll),
+        "the member lacks some element, not every element": _infinity(z_quantifier=fl.Exists),
+        # The rule accepts the two conjuncts of this part in one order only (the
+        # one the axiom is written in): a second order would be a second variant.
+        "the two parts of the empty member are the other way round": _infinity(empty_member=fl.Exists(
+            "e", fl.And(fl.ForAll("z", fl.Not(_in(Z, E))), _in(E, X)))),
+        "the empty member and the closure are alternatives": _infinity(top=fl.Or),
         "the closure is about another element": _infinity(guard=_in(c("a"), X)),
         "the closure is about another set": _infinity(guard=_in(Y, c("Z"))),
         "the successor does not belong to the set": _infinity(target=c("Z")),
@@ -510,12 +545,53 @@ def test_infinity_rejects_a_successor_that_is_not_y_with_y_added(name, order):
     dict(y="X"),
     dict(s="X"),
     dict(s="y"),
-    dict(u="X"),
     dict(u="y"),
     dict(u="S"),
+    dict(e="X"),
+    dict(z="e"),
 ], ids=_binder_ids)
-def test_infinity_rejects_binders_that_share_a_name(names):
+def test_infinity_rejects_a_renaming_that_captures_a_variable(names):
+    # Each names a binder after a variable its own scope uses, so that quantifier
+    # now binds it too: a different sentence.
     assert not INFINITY.applies([], _infinity(**names))
+
+
+def _canonical(node, bound=()):
+    """The formula with each bound variable replaced by how many quantifiers out
+    its own is, so that two formulas are equal exactly when they differ only in
+    the names of their bound variables. Kept apart from the kernel's own
+    comparison, which is what the rule uses and this checks."""
+    if isinstance(node, tl.VariableTerm):
+        outward = bound[::-1]
+        return ("bound", outward.index(node.name)) if node.name in outward else ("free", node.name)
+    if isinstance(node, (fl.ForAll, fl.Exists)):
+        return (type(node).__name__, _canonical(node.body, bound + (node.var,)))
+    if isinstance(node, list):
+        return tuple(_canonical(item, bound) for item in node)
+    if isinstance(node, (fl.Formula, tl.Term)):
+        return (type(node).__name__,
+                tuple((key, _canonical(value, bound)) for key, value in sorted(vars(node).items())))
+    return node
+
+
+def test_infinity_accepts_a_renaming_exactly_when_it_captures_nothing():
+    # The cases above are named by hand. This tries every way of renaming one or
+    # two of the six binders, and compares the rule with "the same sentence up to
+    # the names of its bound variables".
+    axioms = {_canonical(axiom) for axiom in INFINITY.axiom_variants}
+    binders = ("x", "y", "s", "u", "e", "z")
+    names = ("X", "y", "S", "u", "e", "z", "w")
+    verdicts = set()
+    for size in (1, 2):
+        for chosen in itertools.combinations(binders, size):
+            for new_names in itertools.product(names, repeat=size):
+                renaming = dict(zip(chosen, new_names))
+                sentence = _infinity(**renaming)
+                same = _canonical(sentence) in axioms
+                assert INFINITY.applies([], sentence) == same, renaming
+                verdicts.add(same)
+    # Both kinds of case occur, or the loop proved nothing.
+    assert verdicts == {True, False}
 
 
 def test_infinity_rejects_things_that_are_not_formulas_of_its_shape():
@@ -557,7 +633,8 @@ _UNION_IN_FULL = "forall X, exists Y, forall u, (In(u, Y) iff (exists v, (In(v, 
 _POWER_SET_OF_A = "Exists Y, forall u, (In(u, Y) iff u subset A)"
 _POWER_SET_IN_FULL = "forall X, exists Y, forall u, (In(u, Y) iff u subset X)"
 _POWER_SET_WRITTEN_OUT = "forall X, exists Y, forall u, (In(u, Y) iff (forall v, (In(v, u) -> In(v, X))))"
-_INFINITY = ("exists X, (In(EmptySet, X) and forall y, (In(y, X) -> exists S, "
+_INFINITY = ("exists X, ((exists e, (In(e, X) and forall z, not In(z, e))) and "
+             "forall y, (In(y, X) -> exists S, "
              "((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))))")
 
 

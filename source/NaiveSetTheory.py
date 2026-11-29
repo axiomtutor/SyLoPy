@@ -48,18 +48,25 @@ from SyLoPy.source.ProofElaboration import (
 
 from SyLoPy.source.FormulaTextScan import formula_text_scan
 from SyLoPy.source.ZFC import (
-    ZFC_ENVIRONMENT,
-    EMPTY_SET_SYMBOL,
-    EMPTY_SET,
-    membership_formula,
     MEMBERSHIP_SYMBOL,
+    ZFC_ENVIRONMENT,
     PairingAxiomRule,
     PowerSetAxiomRule,
     SeparationSchemaRule,
+    fresh_generated_variable_name,
+    membership_formula,
+    membership_parts,
     subset_formula,
-    _fresh_generated_variable_name,
-    _membership_parts,
 )
+
+
+# The empty set is this layer's constant, not ZFC's: ZFC says that some set has
+# no members (Infinity's statement has one) and, with extensionality, that there
+# is only one, and this layer names it.  It is a declared constant for now
+# (`todos.txt`: it should become a definition with evidence).
+EMPTY_SET_SYMBOL = "EmptySet"
+
+EMPTY_SET = tl.ConstantTerm(EMPTY_SET_SYMBOL, EMPTY_SET_SYMBOL)
 
 
 # One registry drives infix recognition, AST construction, and reserved words.
@@ -99,8 +106,8 @@ def _is_disjoint_formula(formula, left: tl.Term, right: tl.Term) -> bool:
     overlap = formula.body.sub
     if not isinstance(overlap, fl.And) or len(overlap.conjuncts) != 2:
         return False
-    left_parts = _membership_parts(overlap.conjuncts[0])
-    right_parts = _membership_parts(overlap.conjuncts[1])
+    left_parts = membership_parts(overlap.conjuncts[0])
+    right_parts = membership_parts(overlap.conjuncts[1])
     if left_parts is None or right_parts is None:
         return False
     member = tl.VariableTerm(formula.var)
@@ -485,7 +492,7 @@ def _parse_replacement_builder(head: str, body: str, bound_vars: set) -> Optiona
     renamed = {}
     for name in variables:
         if name in captured_names and name not in renamed:
-            fresh = _fresh_generated_variable_name(used_names, f"__set_builder_{name}")
+            fresh = fresh_generated_variable_name(used_names, f"__set_builder_{name}")
             renamed[name] = fresh
             used_names.add(fresh)
 
@@ -537,7 +544,7 @@ def _display_equality(set_term: tl.Term, display: _SetDisplay) -> fl.Formula:
         name = display.variable
     else:
         used = set_names | display.names
-        name = _fresh_generated_variable_name(used, "__display_element", _ELEMENT_NAME_CANDIDATES)
+        name = fresh_generated_variable_name(used, "__display_element", _ELEMENT_NAME_CANDIDATES)
     variable = tl.VariableTerm(name)
     return fl.ForAll(name, fl.Iff(membership_formula(variable, set_term), display.contains(variable)))
 
@@ -804,7 +811,7 @@ def _parse_set_operation_phrase(text: str, bound_vars: set) -> Optional[fl.Formu
         left, right = map(term, match.groups())
         if left is not None and right is not None:
             used = set(bound_vars or ()) | fl.term_names(left) | fl.term_names(right)
-            element_name = _fresh_generated_variable_name(
+            element_name = fresh_generated_variable_name(
                 used, "__intersection_witness", _ELEMENT_NAME_CANDIDATES
             )
             element = tl.VariableTerm(element_name)
@@ -821,7 +828,7 @@ def _parse_set_operation_phrase(text: str, bound_vars: set) -> Optional[fl.Formu
         left, right = map(term, match.groups())
         if left is not None and right is not None:
             used = set(bound_vars or ()) | fl.term_names(left) | fl.term_names(right)
-            element_name = _fresh_generated_variable_name(
+            element_name = fresh_generated_variable_name(
                 used, "__disjoint_element", _ELEMENT_NAME_CANDIDATES
             )
             element = tl.VariableTerm(element_name)
@@ -841,7 +848,7 @@ def _parse_set_operation_phrase(text: str, bound_vars: set) -> Optional[fl.Formu
         left, right = map(term, match.groups())
         if left is not None and right is not None:
             used = set(bound_vars or ()) | fl.term_names(left) | fl.term_names(right)
-            element_name = _fresh_generated_variable_name(
+            element_name = fresh_generated_variable_name(
                 used, "__disjoint_element", _ELEMENT_NAME_CANDIDATES
             )
             element = tl.VariableTerm(element_name)
@@ -862,7 +869,7 @@ def _parse_set_operation_phrase(text: str, bound_vars: set) -> Optional[fl.Formu
         left, right = map(term, match.groups())
         if left is not None and right is not None:
             used = set(bound_vars or ()) | fl.term_names(left) | fl.term_names(right)
-            element_name = _fresh_generated_variable_name(
+            element_name = fresh_generated_variable_name(
                 used, "__empty_union_element", _ELEMENT_NAME_CANDIDATES
             )
             element = tl.VariableTerm(element_name)
@@ -882,7 +889,7 @@ def _parse_set_operation_phrase(text: str, bound_vars: set) -> Optional[fl.Formu
         left, right = map(term, match.groups())
         if left is not None and right is not None:
             used = set(bound_vars or ()) | fl.term_names(left) | fl.term_names(right)
-            element_name = _fresh_generated_variable_name(
+            element_name = fresh_generated_variable_name(
                 used, "__nonempty_intersection_element", _ELEMENT_NAME_CANDIDATES
             )
             element = tl.VariableTerm(element_name)
@@ -1092,7 +1099,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
         if set_term is not None:
             # Avoid shadowing a same-named set variable from the surrounding scope.
             used_names = set(bound_vars or ()) | fl.term_names(set_term)
-            witness = _fresh_generated_variable_name(
+            witness = fresh_generated_variable_name(
                 used_names, "__no_elements_witness", _ELEMENT_NAME_CANDIDATES
             )
             return SurfaceExpression(
@@ -1108,7 +1115,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
         set_term = try_parse_set_term(m.group(1), bound_vars)
         if set_term is not None:
             used_names = set(bound_vars or ()) | fl.term_names(set_term)
-            witness = _fresh_generated_variable_name(
+            witness = fresh_generated_variable_name(
                 used_names, "__nonempty_witness", _ELEMENT_NAME_CANDIDATES
             )
             return SurfaceExpression(
@@ -1120,7 +1127,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
         set_term = try_parse_set_term(m.group(1), bound_vars)
         if set_term is not None:
             used_names = set(bound_vars or ()) | fl.term_names(set_term)
-            witness = _fresh_generated_variable_name(
+            witness = fresh_generated_variable_name(
                 used_names, "__empty_witness", _ELEMENT_NAME_CANDIDATES
             )
             if re.search(r"\s+is\s+not\s+empty$", s, flags=re.I):
@@ -1136,7 +1143,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
         set_term = try_parse_set_term(m.group(1), bound_vars)
         if set_term is not None:
             used_names = set(bound_vars or ()) | fl.term_names(set_term)
-            witness = _fresh_generated_variable_name(
+            witness = fresh_generated_variable_name(
                 used_names, "__nonempty_witness", _ELEMENT_NAME_CANDIDATES
             )
             return SurfaceExpression(
@@ -1190,7 +1197,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
         set_term = try_parse_set_term(m.group(1), bound_vars)
         if set_term is not None:
             used_names = set(bound_vars or ()) | fl.term_names(set_term)
-            witness = _fresh_generated_variable_name(
+            witness = fresh_generated_variable_name(
                 used_names, "__element_witness", _ELEMENT_NAME_CANDIDATES
             )
             return SurfaceExpression(
@@ -1319,7 +1326,7 @@ def _parse_bounded_quantifier(text: str, bound_vars: set) -> Optional[fl.Formula
             # inside it. Use a fresh internal name so a same-named outer
             # variable in the range set remains free relative to this quantifier.
             used_names = set(bound_vars) | fl.formula_names(body) | fl.term_names(source)
-            binder = _fresh_generated_variable_name(used_names, f"__bounded_{variable}")
+            binder = fresh_generated_variable_name(used_names, f"__bounded_{variable}")
             body = fl.substitute_in_formula(body, variable, tl.VariableTerm(binder))
         return fl.ForAll(binder, fl.Implies(
             membership_formula(tl.VariableTerm(binder), source), body))
@@ -1339,7 +1346,7 @@ def _parse_bounded_quantifier(text: str, bound_vars: set) -> Optional[fl.Formula
         binder = variable
         if variable in bound_vars:
             used_names = set(bound_vars) | fl.formula_names(body) | fl.term_names(source)
-            binder = _fresh_generated_variable_name(used_names, f"__bounded_{variable}")
+            binder = fresh_generated_variable_name(used_names, f"__bounded_{variable}")
             body = fl.substitute_in_formula(body, variable, tl.VariableTerm(binder))
         return fl.Exists(binder, fl.And(
             membership_formula(tl.VariableTerm(binder), source), body))
@@ -1407,7 +1414,7 @@ def match_membership_characterization(formula: fl.Formula) -> Optional[Tuple[str
         return None
     var, iff = formula.var, formula.body
     for membership_side, property_side in ((iff.left, iff.right), (iff.right, iff.left)):
-        parts = _membership_parts(membership_side)
+        parts = membership_parts(membership_side)
         if parts is None:
             continue
         element, set_term = parts
@@ -1506,7 +1513,7 @@ class SetPropertyRule(pl.InferenceRule):
         # One of instance/phi must be the membership atom; the other is the property instance.
         for membership_is_conclusion in (False, True):
             membership, other = (phi, instance) if membership_is_conclusion else (instance, phi)
-            parts = _membership_parts(membership)
+            parts = membership_parts(membership)
             if parts is None:
                 continue
             element, member_of = parts
@@ -1557,7 +1564,7 @@ class SetPropertyRule(pl.InferenceRule):
                 if (isinstance(candidate, fl.ForAll)
                         and isinstance(candidate.body, fl.Implies)):
                     implication = candidate.body
-                    parts = _membership_parts(implication.antecedent)
+                    parts = membership_parts(implication.antecedent)
                     if parts is not None:
                         return "the membership characterization must be a biconditional, not a one-way conditional"
             return "a cited line must characterize membership in a fixed set by a universal biconditional"
@@ -1567,8 +1574,8 @@ class SetPropertyRule(pl.InferenceRule):
             # refer to the same set named by the characterization.
             membership_locations = []
             for candidate in candidates:
-                membership_locations.append(_membership_parts(candidate))
-            membership_locations.append(_membership_parts(phi))
+                membership_locations.append(membership_parts(candidate))
+            membership_locations.append(membership_parts(phi))
             for parts in membership_locations:
                 if parts is not None and not pl._ast_eq(parts[1], set_term):
                     return "the membership instance must refer to the set named by its characterization"
@@ -1584,7 +1591,7 @@ class SetPropertyRule(pl.InferenceRule):
                             (phi, candidate) if membership_is_conclusion
                             else (candidate, phi)
                         )
-                        parts = _membership_parts(membership)
+                        parts = membership_parts(membership)
                         if parts is None or not pl._ast_eq(parts[1], set_term):
                             continue
                         element = parts[0]
@@ -2125,7 +2132,7 @@ class NonemptySetDeclarationRecipe:
                 type_name="set",
                 metadata=(("nonempty", True),),
             ))
-            variable_name = _fresh_generated_variable_name({name}, "u")
+            variable_name = fresh_generated_variable_name({name}, "u")
             member = membership_formula(
                 tl.VariableTerm(variable_name),
                 tl.ConstantTerm(name, name),
@@ -2177,7 +2184,7 @@ class FamilyOfSubsetsDeclarationRecipe:
         formulas = []
         for name in clause.names:
             family = tl.ConstantTerm(name, name)
-            variable_name = _fresh_generated_variable_name({name, carrier_name}, "S")
+            variable_name = fresh_generated_variable_name({name, carrier_name}, "S")
             member = membership_formula(tl.VariableTerm(variable_name), family)
             formulas.append(fl.ForAll(
                 variable_name,

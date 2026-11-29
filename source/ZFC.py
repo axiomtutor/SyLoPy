@@ -2,15 +2,17 @@
 
 This is the axiomatic layer of set theory and nothing else.  It declares the
 one non-logical symbol of the language, the binary predicate ``In``, and
-registers the axioms as named, zero-premise rules.  Extensionality, Foundation
-and Choice compare the cited sentence with the axiom; Pairing, Union, Power Set
-and Infinity compare it with the axiom or with an instance of it; Separation and
-Replacement are schemas, so each rule checks one cited instance.  A proof cites
+registers the axioms as named, zero-premise rules.  Extensionality, Foundation,
+Choice and Infinity compare the cited sentence with the axiom, up to the names of
+its bound variables; Pairing, Union and Power Set compare it with the axiom or
+with an instance of it; Separation and Replacement are schemas, so each rule
+checks one cited instance.  A proof cites
 an axiom by name -- ``(Axiom of pairing)``, ``(Separation)`` -- and goes on by
 ordinary inference.
 
 There is no surface syntax here and no defined symbol: no set-builder or
-enumeration forms, no set operations, no empty set, no ``Finite``.  Those are
+enumeration forms, no set operations, no empty set (Infinity says that some
+member of a set has no members, and does not name it), no ``Finite``.  Those are
 the naive layer, ``NaiveSetTheory.py``, which builds on this environment: a set
 that layer defines by a property is a set because an axiom here says so.
 ``subset_formula`` is the only piece of notation, and it is an abbreviation: it
@@ -30,17 +32,9 @@ import SyLoPy.source.TermLogic as tl
 from SyLoPy.source.ProofElaboration import TheoryEnvironment
 
 
-# TEMPORARY SEAM.  The empty set is not a symbol of this language, but
-# `INFINITY_AXIOM` and `InfinityAxiomRule` still state "the empty set" with the
-# constant below.  The next commit restates Infinity with `In` and `=` alone and
-# moves these two names to `NaiveSetTheory.py`, where `EmptySet` is declared.
-EMPTY_SET_SYMBOL = "EmptySet"
-
 MEMBERSHIP_SYMBOL = "In"
 
 SUBSET_BOUND_VARIABLE = "__subset_element"
-
-EMPTY_SET = tl.ConstantTerm(EMPTY_SET_SYMBOL, EMPTY_SET_SYMBOL)
 
 
 def membership_formula(element: tl.Term, set_term: tl.Term) -> fl.Formula:
@@ -51,7 +45,7 @@ def subset_formula(left: tl.Term, right: tl.Term, var_name: str = SUBSET_BOUND_V
     # The generated element variable must not capture a variable occurring in
     # either set term, even when a caller uses the default name explicitly.
     used_names = fl.term_names(left) | fl.term_names(right)
-    var_name = _fresh_generated_variable_name(used_names, var_name)
+    var_name = fresh_generated_variable_name(used_names, var_name)
     variable = tl.VariableTerm(var_name)
     return fl.ForAll(
         var_name,
@@ -62,7 +56,7 @@ def subset_formula(left: tl.Term, right: tl.Term, var_name: str = SUBSET_BOUND_V
     )
 
 
-def _fresh_generated_variable_name(used_names: set, preferred: str, candidates=()) -> str:
+def fresh_generated_variable_name(used_names: set, preferred: str, candidates=()) -> str:
     """Pick an unused generated binder name, including when candidates are exhausted."""
     for candidate in candidates:
         if candidate not in used_names:
@@ -75,7 +69,7 @@ def _fresh_generated_variable_name(used_names: set, preferred: str, candidates=(
     return name
 
 
-def _membership_parts(formula: fl.Formula) -> Optional[Tuple[tl.Term, tl.Term]]:
+def membership_parts(formula: fl.Formula) -> Optional[Tuple[tl.Term, tl.Term]]:
     """`(element, set)` if `formula` is exactly `In(element, set)`; else `None`."""
     if (isinstance(formula, fl.AtomicFormula) and formula.predicate == MEMBERSHIP_SYMBOL
             and len(formula.args) == 2):
@@ -122,6 +116,10 @@ _y = tl.VariableTerm('y')
 
 _S = tl.VariableTerm('S')
 
+_e = tl.VariableTerm('e')
+
+_z = tl.VariableTerm('z')
+
 PAIRING_AXIOM = fl.ForAll('a', fl.ForAll('b', fl.Exists('Y', fl.ForAll(
     'u', fl.Iff(membership_formula(_u, _Y), fl.Or(fl.Equals(_u, _a), fl.Equals(_u, _b)))
 ))))
@@ -159,8 +157,17 @@ to the natural `v`. `PowerSetAxiomRule` accepts this full formula and the
 intended instance form.
 """
 
+INFINITY_TEXT = (
+    "exists X, ((exists e, (In(e, X) and forall z, not In(z, e))) and "
+    "forall y, (In(y, X) -> exists S, "
+    "((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))))"
+)
+
 INFINITY_AXIOM = fl.Exists('X', fl.And(
-    membership_formula(EMPTY_SET, _X),
+    fl.Exists('e', fl.And(
+        membership_formula(_e, _X),
+        fl.ForAll('z', fl.Not(membership_formula(_z, _e))),
+    )),
     fl.ForAll('y', fl.Implies(
         membership_formula(_y, _X),
         fl.Exists('S', fl.And(
@@ -173,13 +180,34 @@ INFINITY_AXIOM = fl.Exists('X', fl.And(
     )),
 ))
 
-"""There is a set X containing the empty set and closed under
-y |-> y union {y}. Jech's Axiom 6. "S = y union {y}" is stated directly by
-its membership condition -- (forall u, (u in S <-> (u in y or u = y))) and
-S in X -- rather than built from separate Pairing/Union function symbols,
-for the same "no function symbols yet" reason as above: it needs nothing
-beyond what is already primitive (`In`, `Equals`).
+"""There is a set X with a member that has no members, and with y union {y}
+as a member whenever y is one. Jech's Axiom 6. The empty set is not a symbol
+of this language, so "X contains the empty set" is written as what it says:
+some member e of X has no member. (Extensionality makes e the only such set,
+and the naive layer names it `EmptySet`.) "S = y union {y}" is stated
+directly by its membership condition -- (forall u, (u in S <-> (u in y or
+u = y))) and S in X -- rather than built from separate Pairing/Union function
+symbols, for the same "no function symbols yet" reason as above: it needs
+nothing beyond `In` and `=`. `InfinityAxiomRule` accepts the disjunction in
+either order; `_INFINITY_AXIOM_SWAPPED` is the other.
 """
+
+_INFINITY_AXIOM_SWAPPED = fl.Exists('X', fl.And(
+    fl.Exists('e', fl.And(
+        membership_formula(_e, _X),
+        fl.ForAll('z', fl.Not(membership_formula(_z, _e))),
+    )),
+    fl.ForAll('y', fl.Implies(
+        membership_formula(_y, _X),
+        fl.Exists('S', fl.And(
+            fl.ForAll('u', fl.Iff(
+                membership_formula(_u, _S),
+                fl.Or(fl.Equals(_u, _y), membership_formula(_u, _y)),
+            )),
+            membership_formula(_S, _X),
+        )),
+    )),
+))
 
 SET_AXIOMS = [PAIRING_AXIOM, UNION_AXIOM, POWER_SET_AXIOM, INFINITY_AXIOM]
 
@@ -535,7 +563,7 @@ def _split_defined_set(phi: fl.Formula) -> Optional[Tuple[Optional[str], str, st
     iff = phi.body.body
     if not isinstance(iff, fl.Iff):
         return None
-    parts = _membership_parts(iff.left)
+    parts = membership_parts(iff.left)
     if parts is None or not (pl._ast_eq(parts[0], tl.VariableTerm(u_name))
                              and pl._ast_eq(parts[1], tl.VariableTerm(y_name))):
         return None
@@ -607,8 +635,8 @@ class UnionAxiomRule(pl.InferenceRule):
         v_name, body = members.var, members.body
         if not (isinstance(body, fl.And) and len(body.conjuncts) == 2):
             return False
-        v_in_set = _membership_parts(body.conjuncts[0])
-        u_in_v = _membership_parts(body.conjuncts[1])
+        v_in_set = membership_parts(body.conjuncts[0])
+        u_in_v = membership_parts(body.conjuncts[1])
         if v_in_set is None or u_in_v is None:
             return False
         V, U = tl.VariableTerm(v_name), tl.VariableTerm(u_name)
@@ -667,8 +695,8 @@ class PowerSetAxiomRule(pl.InferenceRule):
         w_name, implication = subset_clause.var, subset_clause.body
         if not isinstance(implication, fl.Implies):
             return False
-        w_in_u = _membership_parts(implication.antecedent)
-        w_in_set = _membership_parts(implication.consequent)
+        w_in_u = membership_parts(implication.antecedent)
+        w_in_set = membership_parts(implication.consequent)
         if w_in_u is None or w_in_set is None:
             return False
         W, U = tl.VariableTerm(w_name), tl.VariableTerm(u_name)
@@ -768,7 +796,7 @@ class _ExactAxiomRule(pl.InferenceRule):
     the citation instead -- a universal over an implication, say -- accepts every
     sentence of that shape, and a citation by name is then a way to assume
     anything of it. Comparing names instead of binders is no better: a variable
-    that another quantifier binds again changes what the sentence says
+    that another quantifier binds again can change what the sentence says
     (`forall x, forall y, ((forall y, (In(y, x) iff In(y, y))) -> x = y)`).
     """
     axiom_variants: tuple = ()
@@ -811,119 +839,15 @@ class ChoiceAxiomRule(_ExactAxiomRule):
     statement = CHOICE_TEXT
 
 
-class InfinityAxiomRule(pl.InferenceRule):
-    """Axiom of infinity: there is a set X containing the empty set and
-    closed under the operation y |-> y union {y}.
-    
-    This is a zero-premise rule, cited as "(Axiom of infinity)".
-    
-    `phi` must have the exact shape:
-        exists X, (0 in X and forall y, (y in X -> exists S, 
-                  (forall u, (u in S <-> (u in y or u = y)) and S in X)))
-    
-    where 0 represents the empty set.
-    """
+class InfinityAxiomRule(_ExactAxiomRule):
+    """Axiom of infinity: there is a set with a member that has no members, and
+    with y union {y} as a member whenever y is one (`INFINITY_AXIOM`). The
+    disjunction that says what y union {y} contains may be written either way
+    round."""
     name = "InfinityAxiom"
     citation = "Axiom of infinity"
-    premise_arity = 0
-
-    def applies(self, candidates: list, phi: fl.Formula) -> bool:
-        if candidates:
-            return False
-        
-        if not isinstance(phi, fl.Exists):
-            return False
-        X_name = phi.var
-        body = phi.body
-        
-        if not isinstance(body, fl.And) or len(body.conjuncts) != 2:
-            return False
-        membership_empty, closure = body.conjuncts
-        
-        if not (isinstance(membership_empty, fl.AtomicFormula) and
-                membership_empty.predicate == MEMBERSHIP_SYMBOL and
-                len(membership_empty.args) == 2 and
-                pl._ast_eq(membership_empty.args[0], EMPTY_SET) and
-                pl._ast_eq(membership_empty.args[1], tl.VariableTerm(X_name))):
-            return False
-        
-        if not isinstance(closure, fl.ForAll):
-            return False
-        y_name = closure.var
-        if y_name == X_name:
-            return False
-        inner = closure.body
-        
-        if not isinstance(inner, fl.Implies):
-            return False
-        membership_y_X, exists_S = inner.antecedent, inner.consequent
-        
-        if not (isinstance(membership_y_X, fl.AtomicFormula) and
-                membership_y_X.predicate == MEMBERSHIP_SYMBOL and
-                len(membership_y_X.args) == 2 and
-                pl._ast_eq(membership_y_X.args[0], tl.VariableTerm(y_name)) and
-                pl._ast_eq(membership_y_X.args[1], tl.VariableTerm(X_name))):
-            return False
-        
-        if not isinstance(exists_S, fl.Exists):
-            return False
-        S_name = exists_S.var
-        if S_name in (X_name, y_name):
-            return False
-        S_body = exists_S.body
-        
-        if not isinstance(S_body, fl.And) or len(S_body.conjuncts) != 2:
-            return False
-        subset_property, membership_S_X = S_body.conjuncts
-        
-        if not (isinstance(membership_S_X, fl.AtomicFormula) and
-                membership_S_X.predicate == MEMBERSHIP_SYMBOL and
-                len(membership_S_X.args) == 2 and
-                pl._ast_eq(membership_S_X.args[0], tl.VariableTerm(S_name)) and
-                pl._ast_eq(membership_S_X.args[1], tl.VariableTerm(X_name))):
-            return False
-        
-        if not isinstance(subset_property, fl.ForAll):
-            return False
-        u_name = subset_property.var
-        if u_name in (X_name, y_name, S_name):
-            return False
-        inner_property = subset_property.body
-        
-        if not isinstance(inner_property, fl.Iff):
-            return False
-        membership_u_S, right = inner_property.left, inner_property.right
-        
-        if not (isinstance(membership_u_S, fl.AtomicFormula) and
-                membership_u_S.predicate == MEMBERSHIP_SYMBOL and
-                len(membership_u_S.args) == 2 and
-                pl._ast_eq(membership_u_S.args[0], tl.VariableTerm(u_name)) and
-                pl._ast_eq(membership_u_S.args[1], tl.VariableTerm(S_name))):
-            return False
-        
-        if not isinstance(right, fl.Or) or len(right.disjuncts) != 2:
-            return False
-        membership_u_y, equality = right.disjuncts
-        
-        u_term = tl.VariableTerm(u_name)
-        y_term = tl.VariableTerm(y_name)
-        
-        return ((isinstance(membership_u_y, fl.AtomicFormula) and
-                 membership_u_y.predicate == MEMBERSHIP_SYMBOL and
-                 len(membership_u_y.args) == 2 and
-                 pl._ast_eq(membership_u_y.args[0], u_term) and
-                 pl._ast_eq(membership_u_y.args[1], y_term) and
-                 isinstance(equality, fl.Equals) and
-                 pl._ast_eq(equality.left, u_term) and
-                 pl._ast_eq(equality.right, y_term)) or
-                (isinstance(equality, fl.AtomicFormula) and
-                 equality.predicate == MEMBERSHIP_SYMBOL and
-                 len(equality.args) == 2 and
-                 pl._ast_eq(equality.args[0], u_term) and
-                 pl._ast_eq(equality.args[1], y_term) and
-                 isinstance(membership_u_y, fl.Equals) and
-                 pl._ast_eq(membership_u_y.left, u_term) and
-                 pl._ast_eq(membership_u_y.right, y_term)))
+    axiom_variants = (INFINITY_AXIOM, _INFINITY_AXIOM_SWAPPED)
+    statement = INFINITY_TEXT
 
 
 class ReplacementSchemaRule(pl.InferenceRule):

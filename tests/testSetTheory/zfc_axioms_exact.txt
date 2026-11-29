@@ -167,3 +167,49 @@ begin subproof
   3.1.4. exists y, (In(y, s) and not (exists z, (In(z, y) and In(z, s)))). (Modus Ponens from 3.1.2, 3.1.3)
  end subproof
 end subproof
+
+
+# 18: Infinity with the empty set named, derived from the axiom
+## Proof that
+### some set contains the empty set and has y union {y} as a member whenever it has y,
+### then exists X, (In(EmptySet, X) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X)))).
+
+1. exists X, ((exists e, (In(e, X) and forall z, not In(z, e))) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X)))). (Axiom of infinity)
+2. forall x, forall y, ((forall z, (In(z, x) iff In(z, y))) -> x = y). (Axiom of extensionality)
+3. Let X be an object. (Declare)
+4. Let e be an object. (Declare)
+5. exists X, (In(EmptySet, X) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X)))). (Existential Elimination from 1, subproof below)
+begin subproof
+ 5.1. (exists e, (In(e, X) and forall z, not In(z, e))) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))). (Assumption for Existential Elimination)
+ 5.2. exists e, (In(e, X) and forall z, not In(z, e)). (Conjunction Elimination from 5.1)
+ 5.3. forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))). (Conjunction Elimination from 5.1)
+ 5.4. In(EmptySet, X). (Existential Elimination from 5.2, subproof below)
+ begin subproof
+  5.4.1. In(e, X) and forall z, not In(z, e). (Assumption for Existential Elimination)
+  5.4.2. In(e, X). (Conjunction Elimination from 5.4.1)
+  5.4.3. forall z, not In(z, e). (Conjunction Elimination from 5.4.1)
+  5.4.4. forall z, (In(z, e) iff In(z, EmptySet)). (Universal Generalization from subproof below)
+  begin subproof
+   5.4.4.0. let w be arbitrary. (Arbitrary)
+   5.4.4.1. In(w, e) -> In(w, EmptySet). (Conditional Introduction from subproof below)
+   begin subproof
+    5.4.4.1.1. In(w, e). (Assumption for Conditional Introduction)
+    5.4.4.1.2. not In(w, e). (Universal Instantiation from 5.4.3)
+    5.4.4.1.3. In(w, EmptySet). (Explosion from 5.4.4.1.1, 5.4.4.1.2)
+   end subproof
+   5.4.4.2. In(w, EmptySet) -> In(w, e). (Conditional Introduction from subproof below)
+   begin subproof
+    5.4.4.2.1. In(w, EmptySet). (Assumption for Conditional Introduction)
+    5.4.4.2.2. not In(w, EmptySet). (Set property)
+    5.4.4.2.3. In(w, e). (Explosion from 5.4.4.2.1, 5.4.4.2.2)
+   end subproof
+   5.4.4.3. In(w, e) iff In(w, EmptySet). (Biconditional Introduction from 5.4.4.1, 5.4.4.2)
+  end subproof
+  5.4.5. forall y, ((forall z, (In(z, e) iff In(z, y))) -> e = y). (Universal Instantiation from 2)
+  5.4.6. (forall z, (In(z, e) iff In(z, EmptySet))) -> e = EmptySet. (Universal Instantiation from 5.4.5)
+  5.4.7. e = EmptySet. (Modus Ponens from 5.4.4, 5.4.6)
+  5.4.8. In(EmptySet, X). (Leibniz Substitution from 5.4.7, 5.4.2)
+ end subproof
+ 5.5. In(EmptySet, X) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))). (Conjunction Introduction from 5.4, 5.3)
+ 5.6. exists X, (In(EmptySet, X) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X)))). (Existential Introduction from 5.5)
+end subproof

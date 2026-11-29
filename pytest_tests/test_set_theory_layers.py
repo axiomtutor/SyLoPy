@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from .support import pl, pp, st
+from .support import fl, pl, pp, st, tl
 
 zfc = importlib.import_module("SyLoPy.source.ZFC")
 naive = importlib.import_module("SyLoPy.source.NaiveSetTheory")
@@ -105,6 +105,108 @@ def test_naive_phrases_are_not_part_of_zfc():
     assert _parse("In(x, A)", zfc.ZFC_ENVIRONMENT) is not None
     with pytest.raises(ValueError, match="Unrecognized formula syntax"):
         _parse("x is in A", zfc.ZFC_ENVIRONMENT)
+
+
+# --------------------------------------------------------------------
+# ZFC's axioms are sentences in In and = alone
+# --------------------------------------------------------------------
+
+IN_AND_EQUALS = {("predicate", "In", 2), ("equality",)}
+
+
+def _vocabulary(node) -> set:
+    """The non-logical symbols a formula or term uses: predicates and function
+    symbols with their arity, constants, and equality.
+
+    It raises on a node it does not know, so a new kind of formula or term
+    cannot pass this guard without being looked at.
+    """
+    if isinstance(node, fl.AtomicFormula):
+        found, children = {("predicate", node.predicate, len(node.args))}, node.args
+    elif isinstance(node, fl.Equals):
+        found, children = {("equality",)}, [node.left, node.right]
+    elif isinstance(node, fl.And):
+        found, children = set(), node.conjuncts
+    elif isinstance(node, fl.Or):
+        found, children = set(), node.disjuncts
+    elif isinstance(node, fl.Not):
+        found, children = set(), [node.sub]
+    elif isinstance(node, fl.Implies):
+        found, children = set(), [node.antecedent, node.consequent]
+    elif isinstance(node, fl.Iff):
+        found, children = set(), [node.left, node.right]
+    elif isinstance(node, (fl.ForAll, fl.Exists)):
+        found, children = set(), [node.body]
+    elif isinstance(node, tl.VariableTerm):
+        found, children = set(), []
+    elif isinstance(node, tl.ConstantTerm):
+        found, children = {("constant", node.name)}, []
+    elif isinstance(node, tl.FunctionTerm):
+        found, children = {("function", node.symbol, len(node.args))}, node.args
+    else:
+        raise AssertionError(f"unrecognized node {type(node).__name__}")
+    for child in children:
+        found |= _vocabulary(child)
+    return found
+
+
+def _axiom_sentences() -> dict:
+    """Every fixed axiom sentence ZFC states, by the name of the rule that cites
+    it. (Separation and Replacement are schemas: what they mention is whatever
+    the formula they are given mentions.)"""
+    sentences = {
+        "PairingAxiom": [zfc.PAIRING_AXIOM],
+        "UnionAxiom": [zfc.UNION_AXIOM],
+        "PowerSetAxiom": [zfc.POWER_SET_AXIOM],
+    }
+    for rule in zfc.ZFC_ENVIRONMENT.rules:
+        variants = getattr(rule, "axiom_variants", ())
+        if variants:
+            sentences[rule.name] = list(variants)
+    return sentences
+
+
+AXIOM_SENTENCES = [
+    pytest.param(formula, id=f"{rule}[{index}]")
+    for rule, formulas in _axiom_sentences().items()
+    for index, formula in enumerate(formulas)
+]
+
+
+def test_the_vocabulary_guard_sees_every_axiom_rule():
+    # An axiom rule added to ZFC without its sentence here would escape the
+    # guard below.
+    axiom_rules = {rule.name for rule in zfc.ZFC_ENVIRONMENT.rules if rule.name.endswith("Axiom")}
+    assert set(_axiom_sentences()) == axiom_rules
+
+
+@pytest.mark.parametrize("formula", AXIOM_SENTENCES)
+def test_zfc_axioms_use_only_membership_and_equality(formula):
+    # No constant such as EmptySet, no function symbol, no other predicate.
+    assert _vocabulary(formula) <= IN_AND_EQUALS
+
+
+@pytest.mark.parametrize("formula", AXIOM_SENTENCES)
+def test_zfc_axioms_are_sentences(formula):
+    # A free variable would be a parameter the axiom does not bind: a name
+    # standing for something, like the constant it replaced.
+    assert fl.free_variables(formula) == set()
+
+
+def test_zfc_axioms_together_use_both_membership_and_equality():
+    # Without this, a walker that found nothing would pass the test above.
+    used = set()
+    for param in AXIOM_SENTENCES:
+        used |= _vocabulary(param.values[0])
+    assert used == IN_AND_EQUALS
+
+
+def test_the_vocabulary_walker_refuses_what_it_does_not_know():
+    class Mystery(fl.Formula):
+        pass
+
+    with pytest.raises(AssertionError, match="unrecognized node Mystery"):
+        _vocabulary(fl.Not(Mystery()))
 
 
 # --------------------------------------------------------------------

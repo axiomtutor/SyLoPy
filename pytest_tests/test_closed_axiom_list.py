@@ -378,7 +378,8 @@ def test_the_pointer_comes_from_the_proof_rules_not_from_all_rules():
 PAIRING = "forall a, forall b, exists Y, forall u, (In(u, Y) iff (u = a or u = b))"
 UNION = "forall X, exists Y, forall u, (In(u, Y) iff (exists v, (In(v, X) and In(u, v))))"
 POWER_SET = "forall X, exists Y, forall u, (In(u, Y) iff (forall v, (In(v, u) -> In(v, X))))"
-INFINITY = ("exists X, (In(EmptySet, X) and forall y, (In(y, X) -> exists S, "
+INFINITY = ("exists X, ((exists e, (In(e, X) and forall z, not In(z, e))) and "
+            "forall y, (In(y, X) -> exists S, "
             "((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))))")
 
 SET_AXIOMS_BY_NAME = [
