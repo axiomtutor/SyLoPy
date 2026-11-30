@@ -1,0 +1,482 @@
+(*
+Theorems of ZFC, proved from its nine axioms and nothing else.
+
+These proofs are checked in ZFC's own environment (`ZFC_ENVIRONMENT`), not in the
+combined environment the other fixtures are checked in: no `Set property`, no
+set-builder or "is in" phrase, no `EmptySet`, `Union` or other defined symbol, and
+no `(Axiom)` line. They use `In`, `=`, the logic, and the axioms cited by name.
+pytest_tests/test_zfc_proofs.py runs them, and checks that each stops being
+accepted when something it relies on is broken. Between them they cite every axiom.
+*)
+
+# 1: There is a set with no members
+## Proof that
+### Separation, applied to any set and a property that nothing has, gives a set with no members,
+### then exists E, forall x, not In(x, E).
+
+1. Let A be any set. (Declaration)
+2. exists Y, forall u, (In(u, Y) iff (In(u, A) and not u = u)). (Separation)
+3. Let N be an object. (Declare)
+4. exists E, forall x, not In(x, E). (Existential Elimination from 2, subproof below)
+begin subproof
+ 4.1. forall u, (In(u, N) iff (In(u, A) and not u = u)). (Assumption for Existential Elimination)
+ 4.2. forall x, not In(x, N). (Universal Generalization from subproof below)
+ begin subproof
+  4.2.0. let c be arbitrary. (Arbitrary)
+  4.2.1. In(c, N) iff (In(c, A) and not c = c). (Universal Instantiation from 4.1)
+  4.2.2. not In(c, N). (Proof by Contradiction from subproof below)
+  begin subproof
+   4.2.2.1. In(c, N). (Assumption for Contradiction)
+   4.2.2.2. In(c, N) -> (In(c, A) and not c = c). (Biconditional Elimination from 4.2.1)
+   4.2.2.3. In(c, A) and not c = c. (Modus Ponens from 4.2.2.1, 4.2.2.2)
+   4.2.2.4. not c = c. (Conjunction Elimination from 4.2.2.3)
+   4.2.2.5. c = c. (Reflexivity)
+   4.2.2.6. c = c and not c = c. (Conjunction Introduction from 4.2.2.5, 4.2.2.4)
+  end subproof
+ end subproof
+ 4.3. exists E, forall x, not In(x, E). (Existential Introduction from 4.2)
+end subproof
+
+# 2: Two sets with no members are equal
+## Proof that
+### extensionality makes the set with no members unique,
+### then E = F.
+
+1. Let E, F be any sets. (Declaration)
+2. forall x, not In(x, E). (Premise)
+3. forall x, not In(x, F). (Premise)
+4. forall x, forall y, ((forall z, (In(z, x) iff In(z, y))) -> x = y). (Axiom of extensionality)
+5. forall z, (In(z, E) iff In(z, F)). (Universal Generalization from subproof below)
+begin subproof
+ 5.0. let w be arbitrary. (Arbitrary)
+ 5.1. In(w, E) -> In(w, F). (Conditional Introduction from subproof below)
+ begin subproof
+  5.1.1. In(w, E). (Assumption for Conditional Introduction)
+  5.1.2. not In(w, E). (Universal Instantiation from 2)
+  5.1.3. In(w, F). (Explosion from 5.1.1, 5.1.2)
+ end subproof
+ 5.2. In(w, F) -> In(w, E). (Conditional Introduction from subproof below)
+ begin subproof
+  5.2.1. In(w, F). (Assumption for Conditional Introduction)
+  5.2.2. not In(w, F). (Universal Instantiation from 3)
+  5.2.3. In(w, E). (Explosion from 5.2.1, 5.2.2)
+ end subproof
+ 5.3. In(w, E) iff In(w, F). (Biconditional Introduction from 5.1, 5.2)
+end subproof
+6. forall y, ((forall z, (In(z, E) iff In(z, y))) -> E = y). (Universal Instantiation from 4)
+7. (forall z, (In(z, E) iff In(z, F))) -> E = F. (Universal Instantiation from 6)
+8. E = F. (Modus Ponens from 5, 7)
+
+# 3: There is no set of all sets
+## Proof that
+### Russell's argument, from Separation,
+### then not (exists V, forall x, In(x, V)).
+
+1. not (exists V, forall x, In(x, V)). (Proof by Contradiction from subproof below)
+begin subproof
+ 1.1. exists V, forall x, In(x, V). (Assumption for Contradiction)
+ 1.2. Let W be an object. (Declare)
+ 1.3. not (exists V, forall x, In(x, V)). (Existential Elimination from 1.1, subproof below)
+ begin subproof
+  1.3.1. forall x, In(x, W). (Assumption for Existential Elimination)
+  1.3.2. exists R, forall u, (In(u, R) iff (In(u, W) and not In(u, u))). (Separation)
+  1.3.3. Let M be an object. (Declare)
+  1.3.4. not (exists V, forall x, In(x, V)). (Existential Elimination from 1.3.2, subproof below)
+  begin subproof
+   1.3.4.1. forall u, (In(u, M) iff (In(u, W) and not In(u, u))). (Assumption for Existential Elimination)
+   1.3.4.2. In(M, M) iff (In(M, W) and not In(M, M)). (Universal Instantiation from 1.3.4.1)
+   1.3.4.3. In(M, W). (Universal Instantiation from 1.3.1)
+   1.3.4.4. In(M, M) -> (In(M, W) and not In(M, M)). (Biconditional Elimination from 1.3.4.2)
+   1.3.4.5. (In(M, W) and not In(M, M)) -> In(M, M). (Biconditional Elimination from 1.3.4.2)
+   1.3.4.6. not In(M, M). (Proof by Contradiction from subproof below)
+   begin subproof
+    1.3.4.6.1. In(M, M). (Assumption for Contradiction)
+    1.3.4.6.2. In(M, W) and not In(M, M). (Modus Ponens from 1.3.4.6.1, 1.3.4.4)
+    1.3.4.6.3. not In(M, M). (Conjunction Elimination from 1.3.4.6.2)
+    1.3.4.6.4. In(M, M) and not In(M, M). (Conjunction Introduction from 1.3.4.6.1, 1.3.4.6.3)
+   end subproof
+   1.3.4.7. In(M, W) and not In(M, M). (Conjunction Introduction from 1.3.4.3, 1.3.4.6)
+   1.3.4.8. In(M, M). (Modus Ponens from 1.3.4.7, 1.3.4.5)
+   1.3.4.9. not (exists V, forall x, In(x, V)). (Explosion from 1.3.4.8, 1.3.4.6)
+  end subproof
+ end subproof
+ 1.4. (exists V, forall x, In(x, V)) and not (exists V, forall x, In(x, V)). (Conjunction Introduction from 1.1, 1.3)
+end subproof
+
+# 4: No set is a member of itself
+## Proof that
+### Foundation, applied to the pair of a set with itself, shows that no set is a member of itself,
+### then forall x, not In(x, x).
+
+1. forall x, ((exists y, In(y, x)) -> exists y, (In(y, x) and not (exists z, (In(z, y) and In(z, x))))). (Axiom of foundation)
+2. forall a, forall b, exists Y, forall u, (In(u, Y) iff (u = a or u = b)). (Axiom of pairing)
+3. forall x, not In(x, x). (Universal Generalization from subproof below)
+begin subproof
+ 3.0. let s be arbitrary. (Arbitrary)
+ 3.1. not In(s, s). (Proof by Contradiction from subproof below)
+ begin subproof
+  3.1.1. In(s, s). (Assumption for Contradiction)
+  3.1.2. forall b, exists Y, forall u, (In(u, Y) iff (u = s or u = b)). (Universal Instantiation from 2)
+  3.1.3. exists Y, forall u, (In(u, Y) iff (u = s or u = s)). (Universal Instantiation from 3.1.2)
+  3.1.4. Let S be an object. (Declare)
+  3.1.5. In(s, s) and not In(s, s). (Existential Elimination from 3.1.3, subproof below)
+  begin subproof
+   3.1.5.1. forall u, (In(u, S) iff (u = s or u = s)). (Assumption for Existential Elimination)
+   3.1.5.2. In(s, S) iff (s = s or s = s). (Universal Instantiation from 3.1.5.1)
+   3.1.5.3. s = s. (Reflexivity)
+   3.1.5.4. s = s or s = s. (Disjunction Introduction from 3.1.5.3)
+   3.1.5.5. (s = s or s = s) -> In(s, S). (Biconditional Elimination from 3.1.5.2)
+   3.1.5.6. In(s, S). (Modus Ponens from 3.1.5.4, 3.1.5.5)
+   3.1.5.7. (exists y, In(y, S)) -> exists y, (In(y, S) and not (exists z, (In(z, y) and In(z, S)))). (Universal Instantiation from 1)
+   3.1.5.8. exists y, In(y, S). (Existential Introduction from 3.1.5.6)
+   3.1.5.9. exists y, (In(y, S) and not (exists z, (In(z, y) and In(z, S)))). (Modus Ponens from 3.1.5.8, 3.1.5.7)
+   3.1.5.10. Let m be an object. (Declare)
+   3.1.5.11. In(s, s) and not In(s, s). (Existential Elimination from 3.1.5.9, subproof below)
+   begin subproof
+    3.1.5.11.1. In(m, S) and not (exists z, (In(z, m) and In(z, S))). (Assumption for Existential Elimination)
+    3.1.5.11.2. In(m, S). (Conjunction Elimination from 3.1.5.11.1)
+    3.1.5.11.3. not (exists z, (In(z, m) and In(z, S))). (Conjunction Elimination from 3.1.5.11.1)
+    3.1.5.11.4. In(m, S) iff (m = s or m = s). (Universal Instantiation from 3.1.5.1)
+    3.1.5.11.5. In(m, S) -> (m = s or m = s). (Biconditional Elimination from 3.1.5.11.4)
+    3.1.5.11.6. m = s or m = s. (Modus Ponens from 3.1.5.11.2, 3.1.5.11.5)
+    3.1.5.11.7. m = s. (Proof by Cases from 3.1.5.11.6, subproofs below)
+    begin subproof
+     3.1.5.11.7.1. m = s. (Case)
+     3.1.5.11.7.2. m = s. (Reiteration from 3.1.5.11.7.1)
+    end subproof
+    begin subproof
+     3.1.5.11.7.1. m = s. (Case)
+     3.1.5.11.7.2. m = s. (Reiteration from 3.1.5.11.7.1)
+    end subproof
+    3.1.5.11.8. In(s, m). (Substitution from 3.1.5.11.7, 3.1.1)
+    3.1.5.11.9. In(s, m) and In(s, S). (Conjunction Introduction from 3.1.5.11.8, 3.1.5.6)
+    3.1.5.11.10. exists z, (In(z, m) and In(z, S)). (Existential Introduction from 3.1.5.11.9)
+    3.1.5.11.11. In(s, s) and not In(s, s). (Explosion from 3.1.5.11.10, 3.1.5.11.3)
+   end subproof
+  end subproof
+ end subproof
+end subproof
+
+# 5: Every set is a member of some set
+## Proof that
+### the power set of a set has the set itself as a member,
+### then forall A, exists P, In(A, P).
+
+1. forall X, exists Y, forall u, (In(u, Y) iff (forall v, (In(v, u) -> In(v, X)))). (Axiom of power set)
+2. forall A, exists P, In(A, P). (Universal Generalization from subproof below)
+begin subproof
+ 2.0. let a be arbitrary. (Arbitrary)
+ 2.1. exists Y, forall u, (In(u, Y) iff (forall v, (In(v, u) -> In(v, a)))). (Universal Instantiation from 1)
+ 2.2. Let Q be an object. (Declare)
+ 2.3. exists P, In(a, P). (Existential Elimination from 2.1, subproof below)
+ begin subproof
+  2.3.1. forall u, (In(u, Q) iff (forall v, (In(v, u) -> In(v, a)))). (Assumption for Existential Elimination)
+  2.3.2. In(a, Q) iff (forall v, (In(v, a) -> In(v, a))). (Universal Instantiation from 2.3.1)
+  2.3.3. forall v, (In(v, a) -> In(v, a)). (Universal Generalization from subproof below)
+  begin subproof
+   2.3.3.0. let w be arbitrary. (Arbitrary)
+   2.3.3.1. In(w, a) -> In(w, a). (Conditional Introduction from subproof below)
+   begin subproof
+    2.3.3.1.1. In(w, a). (Assumption for Conditional Introduction)
+    2.3.3.1.2. In(w, a). (Reiteration from 2.3.3.1.1)
+   end subproof
+  end subproof
+  2.3.4. (forall v, (In(v, a) -> In(v, a))) -> In(a, Q). (Biconditional Elimination from 2.3.2)
+  2.3.5. In(a, Q). (Modus Ponens from 2.3.3, 2.3.4)
+  2.3.6. exists P, In(a, P). (Existential Introduction from 2.3.5)
+ end subproof
+end subproof
+
+# 6: Some set has a member that has a member
+## Proof that
+### the axiom of infinity gives a set that has the set following the empty set as a member,
+### then exists X, exists y, (In(y, X) and exists w, In(w, y)).
+
+1. exists X, ((exists e, (In(e, X) and forall z, not In(z, e))) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X)))). (Axiom of infinity)
+2. Let I be an object. (Declare)
+3. exists X, exists y, (In(y, X) and exists w, In(w, y)). (Existential Elimination from 1, subproof below)
+begin subproof
+ 3.1. (exists e, (In(e, I) and forall z, not In(z, e))) and forall y, (In(y, I) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, I))). (Assumption for Existential Elimination)
+ 3.2. exists e, (In(e, I) and forall z, not In(z, e)). (Conjunction Elimination from 3.1)
+ 3.3. forall y, (In(y, I) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, I))). (Conjunction Elimination from 3.1)
+ 3.4. Let e be an object. (Declare)
+ 3.5. exists X, exists y, (In(y, X) and exists w, In(w, y)). (Existential Elimination from 3.2, subproof below)
+ begin subproof
+  3.5.1. In(e, I) and forall z, not In(z, e). (Assumption for Existential Elimination)
+  3.5.2. In(e, I). (Conjunction Elimination from 3.5.1)
+  3.5.3. In(e, I) -> exists S, ((forall u, (In(u, S) iff (In(u, e) or u = e))) and In(S, I)). (Universal Instantiation from 3.3)
+  3.5.4. exists S, ((forall u, (In(u, S) iff (In(u, e) or u = e))) and In(S, I)). (Modus Ponens from 3.5.2, 3.5.3)
+  3.5.5. Let T be an object. (Declare)
+  3.5.6. exists X, exists y, (In(y, X) and exists w, In(w, y)). (Existential Elimination from 3.5.4, subproof below)
+  begin subproof
+   3.5.6.1. (forall u, (In(u, T) iff (In(u, e) or u = e))) and In(T, I). (Assumption for Existential Elimination)
+   3.5.6.2. forall u, (In(u, T) iff (In(u, e) or u = e)). (Conjunction Elimination from 3.5.6.1)
+   3.5.6.3. In(T, I). (Conjunction Elimination from 3.5.6.1)
+   3.5.6.4. In(e, T) iff (In(e, e) or e = e). (Universal Instantiation from 3.5.6.2)
+   3.5.6.5. e = e. (Reflexivity)
+   3.5.6.6. In(e, e) or e = e. (Disjunction Introduction from 3.5.6.5)
+   3.5.6.7. (In(e, e) or e = e) -> In(e, T). (Biconditional Elimination from 3.5.6.4)
+   3.5.6.8. In(e, T). (Modus Ponens from 3.5.6.6, 3.5.6.7)
+   3.5.6.9. exists w, In(w, T). (Existential Introduction from 3.5.6.8)
+   3.5.6.10. In(T, I) and exists w, In(w, T). (Conjunction Introduction from 3.5.6.3, 3.5.6.9)
+   3.5.6.11. exists y, (In(y, I) and exists w, In(w, y)). (Existential Introduction from 3.5.6.10)
+   3.5.6.12. exists X, exists y, (In(y, X) and exists w, In(w, y)). (Existential Introduction from 3.5.6.11)
+  end subproof
+ end subproof
+end subproof
+
+# 7: The image of a set under the identity is the set
+## Proof that
+### Replacement applied to the identity gives a set with the members of the given set,
+### then exists D, forall y, (In(y, D) iff In(y, a)).
+
+1. Let a be any set. (Declaration)
+2. (forall x, (In(x, a) -> exists y, (y = x and forall z, (z = x -> z = y)))) -> exists C, forall y, (In(y, C) iff exists x, (In(x, a) and y = x)). (Replacement)
+3. forall x, (In(x, a) -> exists y, (y = x and forall z, (z = x -> z = y))). (Universal Generalization from subproof below)
+begin subproof
+ 3.0. let p be arbitrary. (Arbitrary)
+ 3.1. In(p, a) -> exists y, (y = p and forall z, (z = p -> z = y)). (Conditional Introduction from subproof below)
+ begin subproof
+  3.1.1. In(p, a). (Assumption for Conditional Introduction)
+  3.1.2. p = p. (Reflexivity)
+  3.1.3. forall z, (z = p -> z = p). (Universal Generalization from subproof below)
+  begin subproof
+   3.1.3.0. let q be arbitrary. (Arbitrary)
+   3.1.3.1. q = p -> q = p. (Conditional Introduction from subproof below)
+   begin subproof
+    3.1.3.1.1. q = p. (Assumption for Conditional Introduction)
+    3.1.3.1.2. q = p. (Reiteration from 3.1.3.1.1)
+   end subproof
+  end subproof
+  3.1.4. p = p and forall z, (z = p -> z = p). (Conjunction Introduction from 3.1.2, 3.1.3)
+  3.1.5. exists y, (y = p and forall z, (z = p -> z = y)). (Existential Introduction from 3.1.4)
+ end subproof
+end subproof
+4. exists C, forall y, (In(y, C) iff exists x, (In(x, a) and y = x)). (Modus Ponens from 3, 2)
+5. Let C0 be an object. (Declare)
+6. exists D, forall y, (In(y, D) iff In(y, a)). (Existential Elimination from 4, subproof below)
+begin subproof
+ 6.1. forall y, (In(y, C0) iff exists x, (In(x, a) and y = x)). (Assumption for Existential Elimination)
+ 6.2. forall y, (In(y, C0) iff In(y, a)). (Universal Generalization from subproof below)
+ begin subproof
+  6.2.0. let w be arbitrary. (Arbitrary)
+  6.2.1. In(w, C0) -> In(w, a). (Conditional Introduction from subproof below)
+  begin subproof
+   6.2.1.1. In(w, C0). (Assumption for Conditional Introduction)
+   6.2.1.2. In(w, C0) iff exists x, (In(x, a) and w = x). (Universal Instantiation from 6.1)
+   6.2.1.3. In(w, C0) -> exists x, (In(x, a) and w = x). (Biconditional Elimination from 6.2.1.2)
+   6.2.1.4. exists x, (In(x, a) and w = x). (Modus Ponens from 6.2.1.1, 6.2.1.3)
+   6.2.1.5. Let m be an object. (Declare)
+   6.2.1.6. In(w, a). (Existential Elimination from 6.2.1.4, subproof below)
+   begin subproof
+    6.2.1.6.1. In(m, a) and w = m. (Assumption for Existential Elimination)
+    6.2.1.6.2. In(m, a). (Conjunction Elimination from 6.2.1.6.1)
+    6.2.1.6.3. w = m. (Conjunction Elimination from 6.2.1.6.1)
+    6.2.1.6.4. In(w, a). (Substitution from 6.2.1.6.3, 6.2.1.6.2)
+   end subproof
+  end subproof
+  6.2.2. In(w, a) -> In(w, C0). (Conditional Introduction from subproof below)
+  begin subproof
+   6.2.2.1. In(w, a). (Assumption for Conditional Introduction)
+   6.2.2.2. w = w. (Reflexivity)
+   6.2.2.3. In(w, a) and w = w. (Conjunction Introduction from 6.2.2.1, 6.2.2.2)
+   6.2.2.4. exists x, (In(x, a) and w = x). (Existential Introduction from 6.2.2.3)
+   6.2.2.5. In(w, C0) iff exists x, (In(x, a) and w = x). (Universal Instantiation from 6.1)
+   6.2.2.6. (exists x, (In(x, a) and w = x)) -> In(w, C0). (Biconditional Elimination from 6.2.2.5)
+   6.2.2.7. In(w, C0). (Modus Ponens from 6.2.2.4, 6.2.2.6)
+  end subproof
+  6.2.3. In(w, C0) iff In(w, a). (Biconditional Introduction from 6.2.1, 6.2.2)
+ end subproof
+ 6.3. exists D, forall y, (In(y, D) iff In(y, a)). (Existential Introduction from 6.2)
+end subproof
+
+# 8: Any two sets have a union
+## Proof that
+### Pairing and Union give, for any two sets, a set whose members are exactly the members of either,
+### then forall A, forall B, exists U, forall x, (In(x, U) iff (In(x, A) or In(x, B))).
+
+1. forall a, forall b, exists Y, forall u, (In(u, Y) iff (u = a or u = b)). (Axiom of pairing)
+2. forall X, exists Y, forall u, (In(u, Y) iff (exists v, (In(v, X) and In(u, v)))). (Axiom of union)
+3. forall A, forall B, exists U, forall x, (In(x, U) iff (In(x, A) or In(x, B))). (Universal Generalization from subproof below)
+begin subproof
+ 3.0. let p be arbitrary. (Arbitrary)
+ 3.1. forall B, exists U, forall x, (In(x, U) iff (In(x, p) or In(x, B))). (Universal Generalization from subproof below)
+ begin subproof
+  3.1.0. let q be arbitrary. (Arbitrary)
+  3.1.1. forall b, exists Y, forall u, (In(u, Y) iff (u = p or u = b)). (Universal Instantiation from 1)
+  3.1.2. exists Y, forall u, (In(u, Y) iff (u = p or u = q)). (Universal Instantiation from 3.1.1)
+  3.1.3. Let P be an object. (Declare)
+  3.1.4. exists U, forall x, (In(x, U) iff (In(x, p) or In(x, q))). (Existential Elimination from 3.1.2, subproof below)
+  begin subproof
+   3.1.4.1. forall u, (In(u, P) iff (u = p or u = q)). (Assumption for Existential Elimination)
+   3.1.4.2. exists Y, forall u, (In(u, Y) iff (exists v, (In(v, P) and In(u, v)))). (Universal Instantiation from 2)
+   3.1.4.3. Let W be an object. (Declare)
+   3.1.4.4. exists U, forall x, (In(x, U) iff (In(x, p) or In(x, q))). (Existential Elimination from 3.1.4.2, subproof below)
+   begin subproof
+    3.1.4.4.1. forall u, (In(u, W) iff (exists v, (In(v, P) and In(u, v)))). (Assumption for Existential Elimination)
+    3.1.4.4.2. p = p. (Reflexivity)
+    3.1.4.4.3. p = p or p = q. (Disjunction Introduction from 3.1.4.4.2)
+    3.1.4.4.4. In(p, P) iff (p = p or p = q). (Universal Instantiation from 3.1.4.1)
+    3.1.4.4.5. (p = p or p = q) -> In(p, P). (Biconditional Elimination from 3.1.4.4.4)
+    3.1.4.4.6. In(p, P). (Modus Ponens from 3.1.4.4.3, 3.1.4.4.5)
+    3.1.4.4.7. q = q. (Reflexivity)
+    3.1.4.4.8. q = p or q = q. (Disjunction Introduction from 3.1.4.4.7)
+    3.1.4.4.9. In(q, P) iff (q = p or q = q). (Universal Instantiation from 3.1.4.1)
+    3.1.4.4.10. (q = p or q = q) -> In(q, P). (Biconditional Elimination from 3.1.4.4.9)
+    3.1.4.4.11. In(q, P). (Modus Ponens from 3.1.4.4.8, 3.1.4.4.10)
+    3.1.4.4.12. forall x, (In(x, W) iff (In(x, p) or In(x, q))). (Universal Generalization from subproof below)
+    begin subproof
+     3.1.4.4.12.0. let c be arbitrary. (Arbitrary)
+     3.1.4.4.12.1. In(c, W) -> (In(c, p) or In(c, q)). (Conditional Introduction from subproof below)
+     begin subproof
+      3.1.4.4.12.1.1. In(c, W). (Assumption for Conditional Introduction)
+      3.1.4.4.12.1.2. In(c, W) iff (exists v, (In(v, P) and In(c, v))). (Universal Instantiation from 3.1.4.4.1)
+      3.1.4.4.12.1.3. In(c, W) -> (exists v, (In(v, P) and In(c, v))). (Biconditional Elimination from 3.1.4.4.12.1.2)
+      3.1.4.4.12.1.4. exists v, (In(v, P) and In(c, v)). (Modus Ponens from 3.1.4.4.12.1.1, 3.1.4.4.12.1.3)
+      3.1.4.4.12.1.5. Let v be an object. (Declare)
+      3.1.4.4.12.1.6. In(c, p) or In(c, q). (Existential Elimination from 3.1.4.4.12.1.4, subproof below)
+      begin subproof
+       3.1.4.4.12.1.6.1. In(v, P) and In(c, v). (Assumption for Existential Elimination)
+       3.1.4.4.12.1.6.2. In(v, P). (Conjunction Elimination from 3.1.4.4.12.1.6.1)
+       3.1.4.4.12.1.6.3. In(c, v). (Conjunction Elimination from 3.1.4.4.12.1.6.1)
+       3.1.4.4.12.1.6.4. In(v, P) iff (v = p or v = q). (Universal Instantiation from 3.1.4.1)
+       3.1.4.4.12.1.6.5. In(v, P) -> (v = p or v = q). (Biconditional Elimination from 3.1.4.4.12.1.6.4)
+       3.1.4.4.12.1.6.6. v = p or v = q. (Modus Ponens from 3.1.4.4.12.1.6.2, 3.1.4.4.12.1.6.5)
+       3.1.4.4.12.1.6.7. In(c, p) or In(c, q). (Proof by Cases from 3.1.4.4.12.1.6.6, subproofs below)
+       begin subproof
+        3.1.4.4.12.1.6.7.1. v = p. (Case)
+        3.1.4.4.12.1.6.7.2. In(c, p). (Substitution from 3.1.4.4.12.1.6.7.1, 3.1.4.4.12.1.6.3)
+        3.1.4.4.12.1.6.7.3. In(c, p) or In(c, q). (Disjunction Introduction from 3.1.4.4.12.1.6.7.2)
+       end subproof
+       begin subproof
+        3.1.4.4.12.1.6.7.1. v = q. (Case)
+        3.1.4.4.12.1.6.7.2. In(c, q). (Substitution from 3.1.4.4.12.1.6.7.1, 3.1.4.4.12.1.6.3)
+        3.1.4.4.12.1.6.7.3. In(c, p) or In(c, q). (Disjunction Introduction from 3.1.4.4.12.1.6.7.2)
+       end subproof
+      end subproof
+     end subproof
+     3.1.4.4.12.2. (In(c, p) or In(c, q)) -> In(c, W). (Conditional Introduction from subproof below)
+     begin subproof
+      3.1.4.4.12.2.1. In(c, p) or In(c, q). (Assumption for Conditional Introduction)
+      3.1.4.4.12.2.2. In(c, W). (Proof by Cases from 3.1.4.4.12.2.1, subproofs below)
+      begin subproof
+       3.1.4.4.12.2.2.1. In(c, p). (Case)
+       3.1.4.4.12.2.2.2. In(p, P) and In(c, p). (Conjunction Introduction from 3.1.4.4.6, 3.1.4.4.12.2.2.1)
+       3.1.4.4.12.2.2.3. exists v, (In(v, P) and In(c, v)). (Existential Introduction from 3.1.4.4.12.2.2.2)
+       3.1.4.4.12.2.2.4. In(c, W) iff (exists v, (In(v, P) and In(c, v))). (Universal Instantiation from 3.1.4.4.1)
+       3.1.4.4.12.2.2.5. (exists v, (In(v, P) and In(c, v))) -> In(c, W). (Biconditional Elimination from 3.1.4.4.12.2.2.4)
+       3.1.4.4.12.2.2.6. In(c, W). (Modus Ponens from 3.1.4.4.12.2.2.3, 3.1.4.4.12.2.2.5)
+      end subproof
+      begin subproof
+       3.1.4.4.12.2.2.1. In(c, q). (Case)
+       3.1.4.4.12.2.2.2. In(q, P) and In(c, q). (Conjunction Introduction from 3.1.4.4.11, 3.1.4.4.12.2.2.1)
+       3.1.4.4.12.2.2.3. exists v, (In(v, P) and In(c, v)). (Existential Introduction from 3.1.4.4.12.2.2.2)
+       3.1.4.4.12.2.2.4. In(c, W) iff (exists v, (In(v, P) and In(c, v))). (Universal Instantiation from 3.1.4.4.1)
+       3.1.4.4.12.2.2.5. (exists v, (In(v, P) and In(c, v))) -> In(c, W). (Biconditional Elimination from 3.1.4.4.12.2.2.4)
+       3.1.4.4.12.2.2.6. In(c, W). (Modus Ponens from 3.1.4.4.12.2.2.3, 3.1.4.4.12.2.2.5)
+      end subproof
+     end subproof
+     3.1.4.4.12.3. In(c, W) iff (In(c, p) or In(c, q)). (Biconditional Introduction from 3.1.4.4.12.1, 3.1.4.4.12.2)
+    end subproof
+    3.1.4.4.13. exists U, forall x, (In(x, U) iff (In(x, p) or In(x, q))). (Existential Introduction from 3.1.4.4.12)
+   end subproof
+  end subproof
+ end subproof
+end subproof
+
+# 9: A nonempty set has a selector
+## Proof that
+### Choice, applied to the set whose only member is the given nonempty set, gives a set with exactly one member of it,
+### then exists C, exists e, (In(e, T) and In(e, C) and forall b, ((In(b, T) and In(b, C)) -> b = e)).
+
+1. Let T be any set. (Declaration)
+2. exists e, In(e, T). (Premise)
+3. forall a, forall b, exists Y, forall u, (In(u, Y) iff (u = a or u = b)). (Axiom of pairing)
+4. forall b, exists Y, forall u, (In(u, Y) iff (u = T or u = b)). (Universal Instantiation from 3)
+5. exists Y, forall u, (In(u, Y) iff (u = T or u = T)). (Universal Instantiation from 4)
+6. forall X, (((forall A, (In(A, X) -> exists a, In(a, A))) and (forall A, forall B, ((In(A, X) and In(B, X) and not (A = B)) -> not (exists c, (In(c, A) and In(c, B)))))) -> exists C, forall A, (In(A, X) -> exists a, (In(a, A) and In(a, C) and forall b, ((In(b, A) and In(b, C)) -> b = a)))). (Axiom of choice)
+7. Let S be an object. (Declare)
+8. exists C, exists e, (In(e, T) and In(e, C) and forall b, ((In(b, T) and In(b, C)) -> b = e)). (Existential Elimination from 5, subproof below)
+begin subproof
+ 8.1. forall u, (In(u, S) iff (u = T or u = T)). (Assumption for Existential Elimination)
+ 8.2. forall z, (In(z, S) -> z = T). (Universal Generalization from subproof below)
+ begin subproof
+  8.2.0. let z be arbitrary. (Arbitrary)
+  8.2.1. In(z, S) -> z = T. (Conditional Introduction from subproof below)
+  begin subproof
+   8.2.1.1. In(z, S). (Assumption for Conditional Introduction)
+   8.2.1.2. In(z, S) iff (z = T or z = T). (Universal Instantiation from 8.1)
+   8.2.1.3. In(z, S) -> (z = T or z = T). (Biconditional Elimination from 8.2.1.2)
+   8.2.1.4. z = T or z = T. (Modus Ponens from 8.2.1.1, 8.2.1.3)
+   8.2.1.5. z = T. (Proof by Cases from 8.2.1.4, subproofs below)
+   begin subproof
+    8.2.1.5.1. z = T. (Case)
+    8.2.1.5.2. z = T. (Reiteration from 8.2.1.5.1)
+   end subproof
+   begin subproof
+    8.2.1.5.1. z = T. (Case)
+    8.2.1.5.2. z = T. (Reiteration from 8.2.1.5.1)
+   end subproof
+  end subproof
+ end subproof
+ 8.3. T = T. (Reflexivity)
+ 8.4. T = T or T = T. (Disjunction Introduction from 8.3)
+ 8.5. In(T, S) iff (T = T or T = T). (Universal Instantiation from 8.1)
+ 8.6. (T = T or T = T) -> In(T, S). (Biconditional Elimination from 8.5)
+ 8.7. In(T, S). (Modus Ponens from 8.4, 8.6)
+ 8.8. forall A, (In(A, S) -> exists a, In(a, A)). (Universal Generalization from subproof below)
+ begin subproof
+  8.8.0. let r be arbitrary. (Arbitrary)
+  8.8.1. In(r, S) -> exists a, In(a, r). (Conditional Introduction from subproof below)
+  begin subproof
+   8.8.1.1. In(r, S). (Assumption for Conditional Introduction)
+   8.8.1.2. In(r, S) -> r = T. (Universal Instantiation from 8.2)
+   8.8.1.3. r = T. (Modus Ponens from 8.8.1.1, 8.8.1.2)
+   8.8.1.4. Let n be an object. (Declare)
+   8.8.1.5. exists a, In(a, r). (Existential Elimination from 2, subproof below)
+   begin subproof
+    8.8.1.5.1. In(n, T). (Assumption for Existential Elimination)
+    8.8.1.5.2. In(n, r). (Substitution from 8.8.1.3, 8.8.1.5.1)
+    8.8.1.5.3. exists a, In(a, r). (Existential Introduction from 8.8.1.5.2)
+   end subproof
+  end subproof
+ end subproof
+ 8.9. forall A, forall B, ((In(A, S) and In(B, S) and not (A = B)) -> not (exists c, (In(c, A) and In(c, B)))). (Universal Generalization from subproof below)
+ begin subproof
+  8.9.0. let p be arbitrary. (Arbitrary)
+  8.9.1. forall B, ((In(p, S) and In(B, S) and not (p = B)) -> not (exists c, (In(c, p) and In(c, B)))). (Universal Generalization from subproof below)
+  begin subproof
+   8.9.1.0. let q be arbitrary. (Arbitrary)
+   8.9.1.1. (In(p, S) and In(q, S) and not (p = q)) -> not (exists c, (In(c, p) and In(c, q))). (Conditional Introduction from subproof below)
+   begin subproof
+    8.9.1.1.1. In(p, S) and In(q, S) and not (p = q). (Assumption for Conditional Introduction)
+    8.9.1.1.2. In(p, S). (Conjunction Elimination from 8.9.1.1.1)
+    8.9.1.1.3. In(q, S). (Conjunction Elimination from 8.9.1.1.1)
+    8.9.1.1.4. not (p = q). (Conjunction Elimination from 8.9.1.1.1)
+    8.9.1.1.5. In(p, S) -> p = T. (Universal Instantiation from 8.2)
+    8.9.1.1.6. p = T. (Modus Ponens from 8.9.1.1.2, 8.9.1.1.5)
+    8.9.1.1.7. In(q, S) -> q = T. (Universal Instantiation from 8.2)
+    8.9.1.1.8. q = T. (Modus Ponens from 8.9.1.1.3, 8.9.1.1.7)
+    8.9.1.1.9. p = q. (Substitution from 8.9.1.1.8, 8.9.1.1.6)
+    8.9.1.1.10. not (exists c, (In(c, p) and In(c, q))). (Explosion from 8.9.1.1.9, 8.9.1.1.4)
+   end subproof
+  end subproof
+ end subproof
+ 8.10. (forall A, (In(A, S) -> exists a, In(a, A))) and (forall A, forall B, ((In(A, S) and In(B, S) and not (A = B)) -> not (exists c, (In(c, A) and In(c, B))))). (Conjunction Introduction from 8.8, 8.9)
+ 8.11. ((forall A, (In(A, S) -> exists a, In(a, A))) and (forall A, forall B, ((In(A, S) and In(B, S) and not (A = B)) -> not (exists c, (In(c, A) and In(c, B)))))) -> exists C, forall A, (In(A, S) -> exists a, (In(a, A) and In(a, C) and forall b, ((In(b, A) and In(b, C)) -> b = a))). (Universal Instantiation from 6)
+ 8.12. exists C, forall A, (In(A, S) -> exists a, (In(a, A) and In(a, C) and forall b, ((In(b, A) and In(b, C)) -> b = a))). (Modus Ponens from 8.10, 8.11)
+ 8.13. Let K be an object. (Declare)
+ 8.14. exists C, exists e, (In(e, T) and In(e, C) and forall b, ((In(b, T) and In(b, C)) -> b = e)). (Existential Elimination from 8.12, subproof below)
+ begin subproof
+  8.14.1. forall A, (In(A, S) -> exists a, (In(a, A) and In(a, K) and forall b, ((In(b, A) and In(b, K)) -> b = a))). (Assumption for Existential Elimination)
+  8.14.2. In(T, S) -> exists a, (In(a, T) and In(a, K) and forall b, ((In(b, T) and In(b, K)) -> b = a)). (Universal Instantiation from 8.14.1)
+  8.14.3. exists a, (In(a, T) and In(a, K) and forall b, ((In(b, T) and In(b, K)) -> b = a)). (Modus Ponens from 8.7, 8.14.2)
+  8.14.4. Let m be an object. (Declare)
+  8.14.5. exists C, exists e, (In(e, T) and In(e, C) and forall b, ((In(b, T) and In(b, C)) -> b = e)). (Existential Elimination from 8.14.3, subproof below)
+  begin subproof
+   8.14.5.1. In(m, T) and In(m, K) and forall b, ((In(b, T) and In(b, K)) -> b = m). (Assumption for Existential Elimination)
+   8.14.5.2. exists e, (In(e, T) and In(e, K) and forall b, ((In(b, T) and In(b, K)) -> b = e)). (Existential Introduction from 8.14.5.1)
+   8.14.5.3. exists C, exists e, (In(e, T) and In(e, C) and forall b, ((In(b, T) and In(b, C)) -> b = e)). (Existential Introduction from 8.14.5.2)
+  end subproof
+ end subproof
+end subproof
