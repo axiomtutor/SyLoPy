@@ -2204,6 +2204,173 @@ class FamilyOfSubsetsDeclarationRecipe:
 FAMILY_OF_SUBSETS_DECLARATION_RECIPE = FamilyOfSubsetsDeclarationRecipe()
 
 
+class PartitionDeclarationRecipe:
+    """Declare a partition of a carrier set and state its defining constraints."""
+
+    name = "partition"
+
+    def try_match(self, clauses, index):
+        if index >= len(clauses):
+            return None
+        clause = clauses[index]
+        descriptor = re.sub(r"\s+", " ", clause.descriptor.strip())
+        match = re.fullmatch(
+            r"(?:(?:a|an|the)\s+)?partition\s+of\s+([A-Za-z_][A-Za-z0-9_]*)",
+            descriptor,
+            flags=re.I,
+        )
+        if match is None:
+            return None
+
+        carrier_name = match.group(1)
+        previous_names = {
+            name
+            for previous in clauses[:index]
+            for name in getattr(previous, "names", ())
+        }
+        is_declared = getattr(clause, "is_declared", None)
+        if carrier_name not in previous_names and not (
+            is_declared is not None and is_declared(carrier_name)
+        ):
+            partition_name = clause.names[0] if clause.names else "partition"
+            raise ElaborationError(
+                f"declaration of '{partition_name}' refers to '{carrier_name}', which has "
+                "not been declared yet"
+            )
+
+        declarations = []
+        formulas = []
+        carrier = tl.ConstantTerm(carrier_name, carrier_name)
+        for name in clause.names:
+            partition = tl.ConstantTerm(name, name)
+            declarations.append(pl.Declaration(
+                name=name,
+                kind=pl.DeclarationKind.OBJECT,
+                type_name="partition",
+                metadata=(("carrier", carrier_name),),
+            ))
+
+            block_name = fresh_generated_variable_name({name, carrier_name}, "B")
+            block = tl.VariableTerm(block_name)
+            nonempty = fl.Exists(
+                fresh_generated_variable_name({name, carrier_name, block_name}, "x"),
+                membership_formula(
+                    tl.VariableTerm(fresh_generated_variable_name({name, carrier_name, block_name}, "x")),
+                    block,
+                ),
+            )
+            block_constraint = fl.ForAll(
+                block_name,
+                fl.Implies(
+                    membership_formula(block, partition),
+                    fl.And(
+                        subset_formula(block, carrier),
+                        nonempty,
+                    ),
+                ),
+            )
+
+            second_block_name = fresh_generated_variable_name(
+                {name, carrier_name, block_name}, "C"
+            )
+            second_block = tl.VariableTerm(second_block_name)
+            common_name = fresh_generated_variable_name(
+                {name, carrier_name, block_name, second_block_name}, "x"
+            )
+            common = tl.VariableTerm(common_name)
+            pairwise_disjoint = fl.ForAll(
+                block_name,
+                fl.ForAll(
+                    second_block_name,
+                    fl.Implies(
+                        fl.And(
+                            membership_formula(block, partition),
+                            membership_formula(second_block, partition),
+                            fl.Not(fl.Equals(block, second_block)),
+                        ),
+                        fl.Not(fl.Exists(
+                            common_name,
+                            fl.And(
+                                membership_formula(common, block),
+                                membership_formula(common, second_block),
+                            ),
+                        )),
+                    ),
+                ),
+            )
+
+            member_name = fresh_generated_variable_name(
+                {name, carrier_name, block_name, second_block_name}, "x"
+            )
+            member = tl.VariableTerm(member_name)
+            covering_block = fresh_generated_variable_name(
+                {name, carrier_name, block_name, member_name}, "B"
+            )
+            coverage = fl.ForAll(
+                member_name,
+                fl.Iff(
+                    membership_formula(member, carrier),
+                    fl.Exists(
+                        covering_block,
+                        fl.And(
+                            membership_formula(tl.VariableTerm(covering_block), partition),
+                            membership_formula(member, tl.VariableTerm(covering_block)),
+                        ),
+                    ),
+                ),
+            )
+            formulas.extend([block_constraint, pairwise_disjoint, coverage])
+        return (1, declarations, formulas, [])
+
+
+PARTITION_DECLARATION_RECIPE = PartitionDeclarationRecipe()
+
+
+class SetOfSetsDeclarationRecipe:
+    """Declare a set whose members are sets."""
+
+    name = "set of sets"
+
+    def try_match(self, clauses, index):
+        if index >= len(clauses):
+            return None
+        clause = clauses[index]
+        normalized = re.sub(r"\s+", " ", clause.normalized_descriptor).strip().lower()
+        recursive_match = re.fullmatch(
+            r"sets?(?:\s+of\s+sets?)+(?:\s+of\s+([A-Za-z_][A-Za-z0-9_]*))?",
+            normalized,
+        )
+        if normalized not in {"set of set", "set of sets", "sets of sets"} and recursive_match is None:
+            return None
+
+        nesting = 1
+        base_type = None
+        if recursive_match is not None:
+            nesting = len(re.findall(r"\b(?:set|sets)\b", normalized))
+            base_type = recursive_match.group(1)
+        elif normalized in {"set of set", "set of sets", "sets of sets"}:
+            nesting = len(re.findall(r"\b(?:set|sets)\b", normalized))
+
+        declarations = [
+            pl.Declaration(
+                name=name,
+                kind=pl.DeclarationKind.OBJECT,
+                type_name="set",
+                metadata=tuple(
+                    [
+                        ("element_type", "set"),
+                        ("nesting", nesting),
+                    ] + ([("base_type", base_type)] if base_type is not None else [])
+                ),
+            )
+            for name in clause.names
+        ]
+        return (1, declarations, [], [])
+
+
+SET_OF_SETS_DECLARATION_RECIPE = SetOfSetsDeclarationRecipe()
+
+
 class FiniteInfiniteSetDeclarationRecipe:
     """Lower finite/infinite set declarations to ordinary set properties."""
 
@@ -2751,6 +2918,8 @@ _NAIVE_ADDITIONS = TheoryEnvironment(
         BIJECTION_DECLARATION_RECIPE,
         NONEMPTY_SET_DECLARATION_RECIPE,
         FAMILY_OF_SUBSETS_DECLARATION_RECIPE,
+        PARTITION_DECLARATION_RECIPE,
+        SET_OF_SETS_DECLARATION_RECIPE,
         FINITE_INFINITE_SET_DECLARATION_RECIPE,
         SYMBOLIC_SET_PROPERTY_DECLARATION_RECIPE,
     ],
