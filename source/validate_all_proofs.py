@@ -35,6 +35,7 @@ import SyLoPy.source.SavedChecks as sc
 import SyLoPy.source.NatThry as nt
 import SyLoPy.source.NumberTheory as num_theory
 import SyLoPy.source.SetTheory as set_theory
+import SyLoPy.source.Theories as theories
 
 ROOT = _REPOSITORY_ROOT
 DEFAULT_SAVED_RESULTS = ROOT / ".saved_results"
@@ -46,6 +47,7 @@ ENFORCED_DIRS = [
     "tests/testNumberTheory",
     "tests/testProofs",
     "tests/testDiscreteMath",
+    "tests/testZFC",
 ]
 
 INFORMATIONAL_DIRS = [
@@ -75,16 +77,10 @@ _THEN_LINE_RE = re.compile(r"^then\b\s*(.*)$", re.I)
 _DERIVED_TAGS = {"rule", "rule_below", "rule_hybrid"}
 _USE_LINE_RE = re.compile(r"^use\s+(.+?)\.?$", re.I)
 
-# What a `Use` line may name besides a file. Every file is checked in one
-# environment that loads all of these, so naming one changes nothing (see
-# docs/PROOF_FILE_FORMAT.md, "Theory directives").
-THEORY_NAMES = frozenset({
-    "discrete math",
-    "discrete mathematics",
-    "set theory",
-    "number theory",
-    "order theory",
-})
+# What a `Use` line may name besides a file: the theories of `Theories`. Naming
+# one makes the file's language and rules that theory's, with what it is built
+# on (see docs/PROOF_FILE_FORMAT.md, "Theory directives").
+THEORY_NAMES = theories.THEORY_NAMES
 
 
 class ProofCase(NamedTuple):
@@ -428,16 +424,24 @@ def _check_multi_proof_file(
         imported, problem = imported_theorems(path, text, {} if checked is None else checked, saved)
         if problem is not None:
             return [ProofResult(path.name, "?", True, False, problem, True)]
+        chosen = file_theories(path, text)
+        if chosen is None:
+            # No `Use` line: every theory, with the resources of the bare proofs
+            # that the files of this checker have always had.
+            checked_in = dict(
+                axioms=BARE_PROOF_AXIOMS, rules=BARE_PROOF_RULES, declarations=BARE_PROOF_DECLARATIONS)
+        else:
+            # The theories the `Use` lines pull in, and no resource beyond them:
+            # not the rules and axioms that the bare proofs have.
+            checked_in = dict(environment=theories.environment_for(chosen))
         results = run_multi_proof_file(
             text,
-            axioms=BARE_PROOF_AXIOMS,
-            rules=BARE_PROOF_RULES,
-            declarations=BARE_PROOF_DECLARATIONS,
             imported=imported,
             exported=exported,
             warn_on_unpromoted=False,
             warn_unparseable_description=False,
             warn_duplicate_number=False,
+            **checked_in,
         )
     except Exception as exc:
         return [ProofResult(path.name, "?", True, False, f"{type(exc).__name__}: {exc}", True)]
@@ -458,17 +462,23 @@ def _check_multi_proof_file(
 # ---------------------------------------------------------------------------
 #
 # A multi-proof file may begin with `Use NAME.` lines, before its first `# N`
-# header. NAME is a theory of the checker, which changes nothing (see
-# THEORY_NAMES), or the name of a file next to this one without `.txt`. A
-# proof of the file may then cite the theorems of that file by title, as it
-# cites the ones its own earlier proofs promoted.
+# header. NAME is a theory of the checker (see THEORY_NAMES), or the name of a
+# file next to this one without `.txt`. A proof of the file may cite the
+# theorems of a file it names by title, as it cites the ones its own earlier
+# proofs promoted.
+#
+# Using something pulls in what it depends on. A theory brings the theories it
+# is built on; a file brings what it was checked with. A file is checked with
+# the theories its `Use` lines pull in and nothing else, and a file with no
+# `Use` line is checked with every theory (`file_theories`). So a cited theorem
+# was proved in a language that the citing file has.
 #
 # The checker never checks a file because another file cites it: checking each
 # file a file cites is the user's job. A run keeps what it has checked
 # (`CheckedFile`), and a file may cite only files the run checked before it
-# that passed, so a cited theorem always has a checked proof behind it, in the
-# same environment. `Use` is not transitive: a file sees the theorems of the
-# files it names and not of the files those use.
+# that passed, so a cited theorem always has a checked proof behind it. `Use`
+# does not carry theorems further: a file sees the theorems of the files it
+# names and not of the files those use.
 
 
 class CheckedFile(NamedTuple):
@@ -496,7 +506,51 @@ def parse_uses(text: str) -> List[str]:
 
 
 def _is_theory_name(name: str) -> bool:
-    return re.sub(r"\s+", " ", name.strip().lower()) in THEORY_NAMES
+    return theories.theory_named(name) is not None
+
+
+def _theories_pulled_in(
+    path: Path, text: str, memo: Dict[Path, Optional[frozenset]],
+) -> Optional[frozenset]:
+    """The theories that the `Use` lines of `path` pull in, or None if it has no
+    `Use` line or uses a file that has none (every theory)."""
+    where = path.resolve()
+    if where in memo:
+        return memo[where]
+    memo[where] = frozenset()  # reached again while its own is made: a cycle adds nothing
+    names = parse_uses(text) if _looks_like_multi_proof(text) else []
+    found: Optional[set] = set()
+    if not names:
+        found = None
+    for name in names:
+        candidate, problem = _resolve_use(path, name)
+        if problem is not None:
+            continue  # refused where the theorems are found, with its own message
+        if candidate is None:
+            found.add(theories.theory_named(name))
+            continue
+        try:
+            used = _theories_pulled_in(candidate, candidate.read_text(), memo)
+        except (OSError, ValueError):
+            continue
+        if used is None:
+            found = None
+            break
+        found |= used
+    memo[where] = None if found is None else frozenset(found)
+    return memo[where]
+
+
+def file_theories(path: Path, text: str) -> Optional[List[theories.Theory]]:
+    """The theories the file `path` (whose text is `text`) is checked with, in the
+    order of `Theories.THEORIES`, or None for every theory.
+
+    A file with no `Use` line is checked with every theory. One that has some is
+    checked with the theories they name, and with those that the files they name
+    are checked with: using a file pulls in what it was checked with, as naming a
+    theory pulls in what it is built on."""
+    found = _theories_pulled_in(path, text, {})
+    return None if found is None else sorted(found, key=theories.THEORIES.index)
 
 
 def _resolve_use(path: Path, name: str) -> Tuple[Optional[Path], Optional[str]]:

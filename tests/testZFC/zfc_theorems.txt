@@ -1,13 +1,16 @@
 (*
 Theorems of ZFC, proved from its nine axioms and nothing else.
 
-These proofs are checked in ZFC's own environment (`ZFC_ENVIRONMENT`), not in the
-combined environment the other fixtures are checked in: no `Set property`, no
-set-builder or "is in" phrase, no `EmptySet`, `Union` or other defined symbol, and
-no `(Axiom)` line. They use `In`, `=`, the logic, and the axioms cited by name.
-pytest_tests/test_zfc_proofs.py runs them, and checks that each stops being
-accepted when something it relies on is broken. Between them they cite every axiom.
+`Use ZFC.` makes this file's language and rules ZFC's, on the base logic, and
+nothing else's: no `Set property`, no set-builder or "is in" phrase, no
+`EmptySet`, `Union` or other defined symbol, and no `(Axiom)` line. They use `In`,
+`=`, the logic, and the axioms cited by name. A proof that leaned on the naive
+layer would be refused here (tests/testZFC/zfc_alone_refuses.txt has such proofs).
+pytest_tests/test_zfc_proofs.py also checks that each proof stops being accepted
+when something it relies on is broken. Between them the theorems cite every axiom.
 *)
+
+Use ZFC.
 
 # 1: There is a set with no members
 ## Proof that
