@@ -343,6 +343,30 @@ definitions of union, intersection and power set. Regression references:
   module that defines each name, then drop the re-exports; (4) `Infinite` is declared
   with no definition, so nothing connects it to Infinity and "there is an infinite set"
   cannot be proved yet: that waits for a definition of `Infinite`.
+- **ZFC first** (owner, 2026-11-29: "Focus for now on getting a working ZFC module before
+  putting any effort into expanding the naive module."). The four follow-ups above wait.
+  ZFC now has a standing suite: nine theorems in `tests/testZFC/zfc_theorems.txt`, proved
+  from the axioms in `In` and `=` alone, which between them cite all nine axioms.
+  `pytest_tests/test_zfc_proofs.py` checks them in `ZFC_ENVIRONMENT` and nothing else
+  (`run_multi_proof_file(..., environment=ZFC_ENVIRONMENT)`); checks that each becomes a
+  rule with only the premises it was proved from, and can be cited by a later proof; breaks
+  each proof 62 ways (the axiom it cites, the statement of that axiom, a witness, a cited
+  line) and requires the refusal at the broken line; checks that each axiom is needed by
+  some theorem; and checks that ZFC alone refuses `Set property`, `EmptySet`, `Union`,
+  `PowerSet`, "is in", `∈` and "is a subset of". Open: a proof file cannot select ZFC.
+  `Use ZFC.` is not a theory, and `Use` selects nothing (one environment, every theory, for
+  every file), so `tests/testZFC` is not among the runner's directories and is run from
+  Python. Two ways to let `Use` choose, put to the owner: only `Use ZFC.` restricts the
+  file, or every `Use <theory>.` selects that theory with what it imports. Found on the
+  way: (1) the shorthand `Let S be such a set. (Existence from L)` makes the witness's
+  characterization a premise of the whole proof, even from a subproof that has closed, so a
+  theorem proved with it is promoted with a spurious premise, and the shorthand cannot be
+  used inside a Universal Generalization that mentions the generalized constant; the ZFC
+  theorems declare the witness with `Let S be an object. (Declare)` and use Existential
+  Elimination. (2) ZFC alone reads a declaration phrase it does not know as a plain
+  declaration and drops what the phrase says: `Let A be a nonempty set.` declares `A` and
+  gives no fact that `A` has a member. That is safe, since no fact is gained, but the line
+  that needed the fact is refused because there is nothing for it to cite.
 - **Axioms are cited by name only** (owner, 2026-10-30). Restating Pairing, Union,
   Power Set or Infinity with `(Axiom)` is refused, with the name to cite. This
   needed a kernel change: an empty axiom list meant "any formula may be an

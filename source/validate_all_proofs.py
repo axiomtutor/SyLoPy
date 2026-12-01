@@ -196,11 +196,13 @@ def proof_titles(text):
     return titles
 
 
-def parse_multi_proof_file(text, *, warn_unparseable_description=True, imported_titles=()):
+def parse_multi_proof_file(text, *, warn_unparseable_description=True, imported_titles=(), environment=None):
     """Parse a fixture file containing ``# N`` proof blocks.
 
     `imported_titles` are the titles of the theorems of other files that the
-    file may cite (see `check_file`)."""
+    file may cite (see `check_file`). `environment` is the theory environment
+    the proofs are parsed in: without it, the default one, which has every
+    theory of the checker."""
     text = _COMMENT_RE.sub(" ", text)
     lines = text.splitlines()
     positions = [index for index, line in enumerate(lines) if _PROOF_HEADER_RE.match(line.strip())]
@@ -221,7 +223,7 @@ def parse_multi_proof_file(text, *, warn_unparseable_description=True, imported_
         body = "\n".join(block[body_start:])
         try:
             entries, raw_lines = (
-                pp.parse_proof_text(body, theorem_names=titles) if body.strip() else ([], [])
+                pp.parse_proof_text(body, environment, theorem_names=titles) if body.strip() else ([], [])
             )
             error = None
         except Exception as exc:
@@ -258,6 +260,7 @@ def run_multi_proof_file(
     warn_on_unpromoted=True,
     warn_unparseable_description=True,
     warn_duplicate_number=True,
+    environment=None,
 ):
     """Parse and validate all proof blocks, promoting titled proofs in order.
 
@@ -273,12 +276,21 @@ def run_multi_proof_file(
     cite them by title, from its first line on. `exported`, if given, is a
     list that receives the theorems this file promotes, for the files that
     cite it. Neither is checked here: see `check_file`.
+
+    `environment` is the theory the file is parsed and checked in. A proof
+    parsed in an environment is checked with the rules and declarations it
+    brings, and, if it closes its axiom list, with no axiom but its own (see
+    `ElaboratedEntries`), besides what `axioms`, `rules` and `declarations`
+    add. So `environment=ZFC_ENVIRONMENT` and nothing else checks a file in
+    ZFC alone. Without it the file is parsed in the default environment, which
+    has every theory of the checker.
     """
     imported = list(imported)
     cases = parse_multi_proof_file(
         text,
         warn_unparseable_description=warn_unparseable_description,
         imported_titles=[theorem.name for theorem in imported],
+        environment=environment,
     )
     results = []
     promoted = []
