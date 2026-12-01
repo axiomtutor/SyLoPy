@@ -270,8 +270,8 @@ finding with its issue; the pytest module asserts the titles; the invalid proofs
 refused as described; both suites pass on Python 3.12 and 3.13; the PR report is as
 for J36.
 
-Status: queued; needs J36 (#167 has merged; J37 is not needed: the laws use only
-`is in` and `is not in`); not started.
+Status: implemented in PR #209; pending review. J36 is merged; J37 is not needed
+because these laws use only `is in` and `is not in`.
 
 ### J40 — Laws of set algebra, batch 2: difference and power set
 
