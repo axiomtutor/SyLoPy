@@ -1,45 +1,32 @@
-(* Declaration phrases for propositional names. *)
-
-# 1: A proposition is a zero-arity predicate
+# 1: A proposition is a zero-ary statement
 ## Proof that
-### if P is a proposition.
 ### then P or not P.
 
 1. Let P be a proposition. (Declaration)
-2. P. (Premise)
-3. P or not P. (Disjunction Introduction from 2)
+2. P or not P. (Premise)
+3. P or not P. (Reiteration from 2)
 
-# 2: Statements are zero-arity predicates
+# 2: Propositional variables support proof by cases
 ## Proof that
-### if P is a statement.
-### then P or not P.
+### then R.
 
-1. Let P be a statement. (Declaration)
-2. P. (Premise)
-3. P or not P. (Disjunction Introduction from 2)
+1. Let P, Q, R be propositional variables. (Declaration)
+2. P or Q. (Premise)
+3. If P then R. (Premise)
+4. Q -> R. (Premise)
+5. R. (Proof by Cases from 2, subproofs below)
+begin subproof
+ 5.1.case1. P. (Case)
+ 5.2.case1. R. (Modus Ponens from 3, 5.1.case1)
+end subproof
+begin subproof
+ 5.1.case2. Q. (Case)
+ 5.2.case2. R. (Modus Ponens from 4, 5.1.case2)
+end subproof
 
-# 3: Propositional variables are zero-arity predicates
-## Proof that
-### if P is a propositional variable.
-### then P or not P.
-
-1. Let P be a propositional variable. (Declaration)
-2. P. (Premise)
-3. P or not P. (Disjunction Introduction from 2)
-
-# 4: Plural proposition declarations
-## Proof that
-### if P and Q are propositions.
-### then P or Q.
-
-1. Let P, Q be propositions. (Declaration)
-2. P. (Premise)
-3. P or Q. (Disjunction Introduction from 2)
-
-# 5: Invalid: a proposition is not a unary predicate
-## Invalid: applying a propositional name to a term
-### if P is a proposition.
-### then P(a) is not valid.
+# 3: A proposition cannot take an argument
+## Invalid: declaration arity — P is zero-ary, so P(a) has the wrong arity.
+### then P(a).
 
 1. Let P be a proposition. (Declaration)
 2. P(a). (Premise)

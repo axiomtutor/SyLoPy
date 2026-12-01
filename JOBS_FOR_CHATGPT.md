@@ -32,25 +32,19 @@ The "Today" entries were produced by running `pp.parse_formula` and the checker 
 commit 742d2d3 of #167; re-run a row before relying on it and report any that no
 longer holds.
 
-Queue state (2026-11-23): #167 merged on 2026-11-15 and #168, which adds J36–J43,
-on 2026-11-18. None of J36–J46 has started, and no ChatGPT pull request is open. The
-owner directed on 2026-11-21 that the corpus (`SetTheoryCorpus/`) is developed first
-(`todos.txt`, Current status). Claude's recommendation: begin with J36, J41 and J43,
-which do not depend on the corpus, then J37 and J39, and hold J38, J42 and J40 until
-the owner has decided whether the set operations are defined in the corpus or in Python
-(`todos.txt`, The plan, part 3 and question 4), because they add definitions to the
-Python module. J44, J45 and J46 fix the findings #169, #170, #171 and #181; the owner
-approved their directions in comments on the issues on 2026-11-23. They are small, and
-they change the declaration code, not the term parsers of J36–J43.
+Queue state (2026-11-26): J36, J37, J41, J43, J44, J45 and J46 are merged (see Completed jobs); no ChatGPT
+pull request is open. Left: J39, and J38, J42 and J40, which the owner holds until the corpus
+decides whether the set operations are defined in the corpus or in Python (`todos.txt`, The
+plan, part 3 and question 4), because they add definitions to the Python module. The owner
+directed on 2026-11-21 that the corpus (`SetTheoryCorpus/`) is developed first.
 
 Dependencies: every job needs #167 merged, because its fixtures cite the definitions
 (it has). J36, J41, J43, J44, J45 and J46 need nothing else. J37, J38 and J39 need J36.
 J42 needs J38, and J40 needs J38 and J39. J38 and J42 both change the tests that pin
 the list of definitions, so they must not run together, and J44, J45 and J46 change the
 same declaration code and recipes, so they must not run together either. Start the jobs
-that are unblocked in this order, within the limit of three open PRs: J45, J44, J36,
-J41, J43, J46, J38, J37, J39, J42, J40. J45 is first because `Let P be a proposition.`
-is the first thing a new user writes. A job starts only after the PR that adds it has
+that are unblocked in this order, within the limit of three open PRs: J39, J38, J42,
+J40 (J38, J42 and J40 are on hold, above). A job starts only after the PR that adds it has
 merged, as below.
 
 ### J36 — Nested set-operation terms
@@ -809,43 +803,11 @@ Original specifications and their final dispositions are preserved in the archiv
 
 ## Completed jobs
 
-| Job | Title | Result |
-| --- | --- | --- |
-| J0 | CI shows why a fixture or test failed | merged ([PR #87](https://github.com/axiomtutor/SyLoPy/pull/87)) |
-| J1 | Set-theory proofs, batch 1 | merged ([PR #88](https://github.com/axiomtutor/SyLoPy/pull/88)) |
-| J2 | Refresh proof-format documentation | merged ([PR #89](https://github.com/axiomtutor/SyLoPy/pull/89)) |
-| J3 | Red-team the set-theory rules | merged ([PR #90](https://github.com/axiomtutor/SyLoPy/pull/90)) |
-| J4 | Parse oracle: more phrases | merged ([PR #91](https://github.com/axiomtutor/SyLoPy/pull/91)) |
-| J5 | Order and relation proofs | merged ([PR #92](https://github.com/axiomtutor/SyLoPy/pull/92)) |
-| J6 | Number-theory proofs and a missing-axiom list | merged ([PR #97](https://github.com/axiomtutor/SyLoPy/pull/97)) |
-| J7 | Mutation-check tool | merged ([PR #99](https://github.com/axiomtutor/SyLoPy/pull/99)) |
-| J8 | Negative set phrases in the parser | merged ([PR #100](https://github.com/axiomtutor/SyLoPy/pull/100)) |
-| J9 | Union, intersection, and disjointness phrases | merged ([PR #101](https://github.com/axiomtutor/SyLoPy/pull/101)) |
-| J16 | First-order logic classics | merged ([PR #111](https://github.com/axiomtutor/SyLoPy/pull/111)) |
-| J17 | Red-team the quantifier and scope rules | merged ([PR #112](https://github.com/axiomtutor/SyLoPy/pull/112)) |
-| J18 | Equivalence classes and partitions | merged ([PR #113](https://github.com/axiomtutor/SyLoPy/pull/113)) |
-| J19 | Fix the J16 and J18 review findings | merged ([PR #114](https://github.com/axiomtutor/SyLoPy/pull/114)) |
-| J20 | Fix the J17 review findings | merged ([PR #115](https://github.com/axiomtutor/SyLoPy/pull/115)) |
-| J21 | Reject ambiguous parity shorthand under quantifiers | merged ([PR #117](https://github.com/axiomtutor/SyLoPy/pull/117)) |
-| J22 | Centralize parser extension assembly | merged ([PR #118](https://github.com/axiomtutor/SyLoPy/pull/118)) |
-| J23 | Expand informational relation and order proofs | merged ([PR #119](https://github.com/axiomtutor/SyLoPy/pull/119)) |
-| J24 | Red-team Mutatis mutandis | merged ([PR #123](https://github.com/axiomtutor/SyLoPy/pull/123)) |
-| J25 | Where stage 1 of Mutatis mutandis stops | merged ([PR #124](https://github.com/axiomtutor/SyLoPy/pull/124)) |
-| J26 | Red-team Mutatis mutandis stages 2 and 3 | merged ([PR #135](https://github.com/axiomtutor/SyLoPy/pull/135)) |
-| J27 | Where Mutatis mutandis stops, second look | merged ([PR #139](https://github.com/axiomtutor/SyLoPy/pull/139)) |
-| J28 | Register every elaborated declaration in ProofContext | merged ([PR #142](https://github.com/axiomtutor/SyLoPy/pull/142)) |
-| J29 | Consolidate the legacy natural-number fixture runner | merged ([PR #143](https://github.com/axiomtutor/SyLoPy/pull/143)) |
-| J30 | Declaration lines must not drop or absorb text | merged ([PR #146](https://github.com/axiomtutor/SyLoPy/pull/146)) |
-
+Merged, by job and PR number (titles are in the archive and in each PR): J0 #87, J1 #88, J2 #89, J3 #90, J4 #91, J5 #92, J6 #97, J7 #99, J8 #100, J9 #101, J16 #111, J17 #112, J18 #113, J19 #114, J20 #115, J21 #117, J22 #118, J23 #119, J24 #123, J25 #124, J26 #135, J27 #139, J28 #142, J29 #143, J30 #146, J36 #187, J37 #198, J41 #190, J43 #191/#193/#195, J44 #188/#189, J45 #186, J46 #196/#199 (2026-11-25 and 26).
 
 ## Rules for new jobs
 
-1. Add an explicit job before starting delegated work. Each job must state its goal, allowed scope/files, tests or fixtures to add, and an observable “Done when” condition.
-2. Use one small branch and one PR per job; normally keep a PR to about 400 changed lines or fewer. Keep no more than three delegated PRs open at once. The owner merges.
-3. Treat CI as the test run. Keep the PR a draft until its stated completion criteria pass. Report the exact tested commit, CI run, test totals, coverage, enforced fixtures, informational fixtures, and remaining failures; never infer results from an uninspected run.
-4. `source/ProofLogic.py` and `source/ProofJustification.py` are kernel-owned: ChatGPT does not edit them (owner, 2026-11-18), and a kernel defect is a finding for Claude. Do not alter existing tests, fixtures, or parser-oracle expectations merely to make a change pass. Do not start items marked as requiring owner approval in `todos.txt`.
-5. A checker defect is a finding, not a reason to weaken a test. File a focused issue with the smallest proof, exact accepted/rejected behavior or message, suspected rule/file, and `Owner: Claude` when the kernel is involved. Include strict expected-failure regression coverage for an invalid proof that is incorrectly accepted, following the collaboration guide.
-6. A job is complete only after its PR is merged and the status table above is updated. Preserve its full specification and task-specific notes in the archive rather than keeping completed instructions in this live tracker.
+The rules for jobs (what a job states, branch and PR size, CI reporting, kernel ownership, findings, and when a job is complete) are in `AGENT_COLLABORATION.md`, which is the single place they are kept. In short: add an explicit job here before starting delegated work; the owner merges; `source/ProofLogic.py` and `source/ProofJustification.py` are not edited by ChatGPT; a job is complete only after its PR is merged and the status table above is updated.
 
 Historical note: this tracker replaces the former long-form queue. Archived job text is retained for provenance, but current repository guidance and explicit owner decisions take precedence.
 

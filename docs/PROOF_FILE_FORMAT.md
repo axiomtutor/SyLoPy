@@ -140,11 +140,14 @@ form a cycle of `Use` lines are reported and not checked.
   with a proof of the file itself, would make a citation ambiguous, so the file
   is refused. Titles are compared as in a citation, ignoring case, hyphens and
   spacing.
-- NAME may also be a theory: `discrete math`, `discrete mathematics`,
-  `set theory`, `number theory` or `order theory`. That changes nothing, because
-  every theory is loaded (section 11). A file that is named like a theory is
-  refused, so that a name means one thing, and so is any other name that is
-  neither a theory nor a file next to this one.
+- NAME may also be a theory: `ZFC`, `set theory`, `number theory`,
+  `order theory`, `discrete math` or `discrete mathematics`. Naming a theory
+  gives the file that theory and the theories it is built on, and a file may name
+  several (section 11). A file that is named like a theory is refused, so that a
+  name means one thing, and so is any other name that is neither a theory nor a
+  file next to this one.
+- Using a file gives the file the theories that file was checked with, besides
+  the ones it names itself (section 11).
 - Only a file of several proofs can use another file.
 - What a run has checked is saved only when the run is asked to (see "Saved
   results" below). Otherwise a later run starts from nothing.
@@ -225,6 +228,43 @@ so formula parentheses are allowed:
 ```text
 2. (A or B) and not (C or D). (Premise)
 ```
+
+Mathematical symbols are accepted as notation for the corresponding word
+forms. They are rewritten before formula parsing, so they can occur without
+surrounding spaces or inside a larger formula.
+
+Base logic recognizes:
+
+| Symbol | Word form |
+| --- | --- |
+| `P ∧ Q` | `P and Q` |
+| `P ∨ Q` | `P or Q` |
+| `¬P` | `not P` |
+| `P → Q` | `P -> Q` |
+| `P ↔ Q` | `P <-> Q` |
+| `∀x, P(x)` | `forall x, P(x)` |
+| `∃x, P(x)` | `exists x, P(x)` |
+| `a ≠ b`, `a != b` | `not (a = b)` |
+
+Set theory recognizes:
+
+| Symbol | Word form |
+| --- | --- |
+| `x ∈ A` | `x is in A` |
+| `x ∉ A` | `x is not in A` |
+| `A ⊆ B` | `A subseteq B` |
+| `A ∪ B` | `A union B` |
+| `A ∩ B` | `A intersection B` |
+| `A × B` | `A cross B` |
+
+The bounded quantifiers `∀x ∈ A, P(x)` and `∃x ∈ A, P(x)` are read as
+`forall x in A, P(x)` and `exists x in A, P(x)`, respectively. The
+membership sign is not expanded to the phrase `is in` in this position.
+The usual connective precedence is unchanged.
+
+A symbol not listed above is not accepted as an alias. In particular,
+`⊂`, `⊊`, `⊃`, `⊇`, `⊕`, `≤`, `∣` and `ℕ` remain unsupported.
+The set-difference symbol `∖` is not yet supported.
 
 ## 3. Comments
 
@@ -310,32 +350,26 @@ disjointness phrases follow the same rule. Unknown descriptors such as
 
 Declarations support multiple names and ordinary typed/set-membership clauses, for example `Let X, Y be any set. (Declaration)`, `Let a be an integer. (Declaration)`, and `Let R be a reflexive relation on X. (Declaration)`. The names are available at that line and throughout its descendant scopes; declarations made in a closed subproof do not escape it.
 
-Propositional names can be declared with `Let P be a proposition.`,
-`Let P, Q be propositions.`, `Let P be a statement.`, or
-`Let P be a propositional variable.`. These spellings declare zero-arity
-predicates, like `Let P be a predicate.`. A relation can use `Let R be a
-strict order on X.`, which is the same declaration as
-`Let R be a strict partial order on X.`. A function can use
-`Let f be a bijection from A to B.`, which gives `f` the same function,
-domain, codomain, and bijection metadata as
-`Let f: A -> B be a bijection.`.
+When a phrase of the form `A and B are ...` begins a line or appears as a
+clause in a compound `Let`, SyLoPy first asks the active formula parsers to
+read the whole phrase. If one recognizes it, the phrase is a formula, not a
+declaration. In base logic, `A and B are equal` means `A = B`; `are not
+equal`, `are different` and `are distinct` mean `not (A = B)`. In set
+theory, `A and B are disjoint`, `A and B are not disjoint`, and `A is
+disjoint from B` remain set-theory formulas. If no active formula parser
+recognizes the whole phrase, the declaration grammar applies, so `A and B are
+sets`, `A and B are integers` and `A and B are relations on X` remain
+declarations. The rule is based on the parsers that own each phrase, not a
+list of formula words in the declaration parser.
 
 Typed unary functions use `Let f: X -> Y be a unary function. (Declaration)`.
 The domain and codomain names must already be declared sets; the declaration
-records both names as function metadata. A set can also receive a symbolic
+records both names as function metadata. A bijection can also be declared without the type-annotation syntax: `Let f be a bijection from A to B.` records the same function kind, domain and codomain. A set can also receive a symbolic
 defining predicate with `Let Y be a set with defining property P. (Declaration)`;
 `P` must already be a declared unary predicate, and this declaration adds the
 ordinary formula `forall u, (In(u, Y) iff P(u))`.
 
-Set declarations state their facts per name. `Let A be a nonempty set.`
-states `exists u, In(u, A)`, and plural nonempty declarations state that
-formula for each name. `Let F be a family of subsets of A.` states
-`forall S, (In(S, F) -> forall u, (In(u, S) -> In(u, A)))`.
-`Let A, B be finite sets.` states `Finite(A)` and `Finite(B)`;
-infinite declarations state `Infinite` for each name, and a finite cardinality
-declaration states both `Finite` and `Cardinality` for each name.
-
-`Let R be a reflexive relation on X` declares R as a relation on X in the usual sense, a subset of X × X, and the declaration line states that as a formula, the way `Let a be in X` states `In(a, X)`: `forall x, forall y, (R(x, y) -> (In(x, X) and In(y, X)))`, one for each relation the declaration names, at the place in the line where the relation is declared. It is the same however the relation is described, and wherever its carrier was declared (in the same statement, on an earlier line, or in an enclosing proof). A proof gets the memberships from a fact `R(a, b)` with the ordinary rules, for terms that were declared in no set at all:
+`Let R be a reflexive relation on X` declares R as a relation on X in the usual sense, a subset of X × X. The phrase `strict order on X` is a synonym for `strict partial order on X`, with properties irreflexive and transitive. The declaration line states the relation's carrier condition as a formula, the way `Let a be in X` states `In(a, X)`: `forall x, forall y, (R(x, y) -> (In(x, X) and In(y, X)))`, one for each relation the declaration names, at the place in the line where the relation is declared. It is the same however the relation is described, and wherever its carrier was declared (in the same statement, on an earlier line, or in an enclosing proof). A proof gets the memberships from a fact `R(a, b)` with the ordinary rules, for terms that were declared in no set at all:
 
 ```text
 1. Let X be any set, R be a relation on X, a, b be objects, R(a,b). (Declaration)
@@ -641,7 +675,8 @@ The implementation is primarily in:
 - `source/ProofJustification.py` — rule-name/alias resolution;
 - `source/ProofLogic.py` — core validation and theorem promotion;
 - `source/validate_all_proofs.py` — fixture headers and titled-proof promotion;
-- `source/ProofElaboration.py` — surface/core data structures and theory environments.
+- `source/ProofElaboration.py` — surface/core data structures and theory environments;
+- `source/Theories.py` — the theories a `Use` line can name, what each is built on, and the environment that naming some of them gives.
 
 Concrete examples are in:
 
@@ -650,13 +685,26 @@ Concrete examples are in:
 - `tests/setTheoryProofs/pairing_theorems.txt`;
 - `tests/testDiscreteMath/invalid_relation_properties.txt`;
 - `tests/testSetTheory/use_file_base.txt` and `tests/testSetTheory/use_file_cites.txt`
-  (a file that uses another file).
+  (a file that uses another file);
+- `tests/testZFC/zfc_theorems.txt` (theorems of ZFC, in a file that uses ZFC),
+  `tests/testZFC/zfc_alone_refuses.txt` (what a file that uses ZFC alone cannot say) and
+  `tests/testDiscreteMath/use_two_theories.txt` (a file that uses two theories).
 
 Runnable proof examples above are checked by `pytest_tests/test_proof_format_doc.py`; current implementation details are linked to their source files and fixture examples.
 
 ## 11. Theory directives and set-theory syntax
 
-The theory directives accepted at the start of a file of a single proof are `Use discrete math.` and `Use discrete mathematics.` A file of several proofs may also name `set theory`, `number theory` or `order theory`, or another file ("Using another file" in section 1). They are validated at the start of the file. Today the default theory environment remains backward-compatible and includes the available theory modules, so naming a theory is not a strict environment selector.
+A file of several proofs says which theories it works in with `Use` lines before its first `# N` header, as it says which files it cites ("Using another file" in section 1). The theories a line may name are `ZFC`, `set theory`, `number theory`, `order theory`, `discrete math` and `discrete mathematics` (which is `discrete math`), in any case and spacing. Naming a theory pulls it in together with the theories it is built on:
+
+- `Use ZFC.` is the common logic backend (propositions, predicates, equality, the rules of the logic and `Algebra`) and ZFC: `In` and `=`, with the nine axioms cited by name (`Axiom of pairing` and the others). Nothing else is in it: `x is in A`, `x ∈ A`, `Set property`, `EmptySet`, `Union(A, B)`, `Int(a)` and a reflexive relation are each refused.
+- `Use set theory.` is ZFC and the naive layer built on it: the named sets and operations, subsets, "is in", `Set property`.
+- `Use number theory.` is set theory and the integers.
+- `Use order theory.` is number theory and the order on the integers (`Less`, `LessEqual`, "is less than").
+- `Use discrete math.` is set theory and relations.
+
+A file may have several `Use` lines. Its language and its rules are those of everything they pull in, and of nothing else, whatever the order of the lines. A file with no `Use` line is checked with every theory, as every file was before a `Use` line could select theories. A file that uses another file is checked with the theories that file was checked with, as well as the ones it names itself, so using a file that has no `Use` line gives every theory. `tests/testZFC/zfc_alone_refuses.txt` is a file that uses ZFC alone and says what is then refused; `tests/testDiscreteMath/use_two_theories.txt` uses two theories at once. The names of the theories and what each is built on are the table `THEORIES` in `source/Theories.py`: to add a theory, write its module and add a row.
+
+A file of a single proof (one without `# N` headers) may begin with `Use discrete math.` or `Use discrete mathematics.`. That line is validated and selects nothing: such a file is checked with every theory.
 
 Set-theory surface forms elaborate into ordinary first-order formulas. In particular:
 
@@ -665,24 +713,40 @@ Set-theory surface forms elaborate into ordinary first-order formulas. In partic
 - Bare `(Set property)` invokes the empty-set property and proves that an arbitrary object is not in the empty set. When references are supplied, `(Set property, L, P)` uses the cited characterization `L` and property `P` to derive the required instance.
 - `Set equality` concludes equality from two subset proofs. `Uniqueness` concludes the corresponding exists-unique formula from an existence formula and a conditional uniqueness proof.
 
-Pairing, Union, Power Set, Infinity, Extensionality, Foundation/Regularity, and Choice have named axiom-citation rules: `Axiom of pairing`, `Axiom of union`, `Axiom of power set`, `Axiom of infinity`, `Axiom of extensionality`, `Axiom of foundation`, and `Axiom of choice`. Regularity and Foundation are aliases of the same named rule. These are the only named ways to cite these axioms: a line that restates one with bare `Axiom` is refused in closed set theory. The rules do not introduce witnesses by themselves. Pairing, Union, Power Set, and Infinity check the shape of their formula, and Union and Power Set accept a formula instantiated for a particular set, e.g. `Exists Y, forall u, (In(u, Y) iff (exists v, (In(v, S) and In(u, v)))). (Axiom of union)` and `Exists Y, forall u, (In(u, Y) iff u subset S). (Axiom of power set)`. Infinity has no set parameter. Pairing's instance is `Exists Y, forall u, (In(u, Y) iff (u = a or u = b)). (Axiom of pairing)`.
+Pairing, Union, Power Set, Infinity, Extensionality, Foundation/Regularity, and Choice have named axiom-citation rules: `Axiom of pairing`, `Axiom of union`, `Axiom of power set`, `Axiom of infinity`, `Axiom of extensionality`, `Axiom of foundation`, and `Axiom of choice`. Regularity and Foundation are aliases of the same named rule. These are the only named ways to cite these axioms: a line that restates one with bare `Axiom` is refused in closed set theory. The rules do not introduce witnesses by themselves. Pairing, Union and Power Set check the shape of their formula, and Union and Power Set accept a formula instantiated for a particular set, e.g. `Exists Y, forall u, (In(u, Y) iff (exists v, (In(v, S) and In(u, v)))). (Axiom of union)` and `Exists Y, forall u, (In(u, Y) iff u subset S). (Axiom of power set)`. Pairing's instance is `Exists Y, forall u, (In(u, Y) iff (u = a or u = b)). (Axiom of pairing)`.
 
-Extensionality, Foundation/Regularity, and Choice are different: each is cited for one sentence, compared up to the names of its bound variables and with nothing else, so that citing one is never a way to state some other sentence. They take no cited lines.
+Extensionality, Foundation/Regularity, Choice and Infinity are different: each is cited for one sentence, compared up to the names of its bound variables and with nothing else, so that citing one is never a way to state some other sentence. They take no cited lines.
 
 - `(Axiom of extensionality)` cites `forall x, forall y, ((forall z, (In(z, x) iff In(z, y))) -> x = y)`, with the biconditional in either order.
 - `(Axiom of foundation)`, or `(Axiom of regularity)`, cites `forall x, ((exists y, In(y, x)) -> exists y, (In(y, x) and not (exists z, (In(z, y) and In(z, x)))))`. The form with `not (x = EmptySet)` for "has a member" is not cited by name: a proof derives it from this sentence, `(Axiom of extensionality)` and `(Set property)`, as proof 17 of `tests/testSetTheory/zfc_axioms_exact.txt` does.
 - `(Axiom of choice)` cites Zermelo's form, that a set of nonempty, pairwise disjoint sets has a set that meets each of them in exactly one element: `forall X, (((forall A, (In(A, X) -> exists a, In(a, A))) and (forall A, forall B, ((In(A, X) and In(B, X) and not (A = B)) -> not (exists c, (In(c, A) and In(c, B)))))) -> exists C, forall A, (In(A, X) -> exists a, (In(a, A) and In(a, C) and forall b, ((In(b, A) and In(b, C)) -> b = a))))`. It needs only `In` and `=`; a form with a choice function needs function application, which set theory does not have yet.
+- `(Axiom of infinity)` cites `exists X, ((exists e, (In(e, X) and forall z, not In(z, e))) and forall y, (In(y, X) -> exists S, ((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))))`, with the disjunction in either order: some set has a member with no members, and has `y union {y}` as a member whenever it has `y`. The sentence is in `In` and `=` alone, so it says that a member has no members rather than naming `EmptySet`; a proof gets `In(EmptySet, X)` from it with `(Axiom of extensionality)` and `(Set property)`, as proof 18 of `tests/testSetTheory/zfc_axioms_exact.txt` does. The earlier form, which named `EmptySet`, is refused.
 - The quantifier of a parenthesized part must itself be parenthesized, or it reaches over the arrow: `(forall z, (...)) -> x = y`.
-- Renaming a bound variable throughout is the same sentence. A bound variable that another quantifier binds again is not: `forall x, forall y, ((forall y, (In(y, x) iff In(y, y))) -> x = y)` says that the empty set is every set, and is refused.
+- Renaming a bound variable throughout is the same sentence, unless the new name is one that the quantifier's body already uses for another variable, which the quantifier would then bind too: `forall x, forall y, ((forall y, (In(y, x) iff In(y, y))) -> x = y)` says that the empty set is every set, and is refused. Reusing a name that another quantifier binds, outside or beside it, is fine when the body does not use that name.
 - Equivalent sentences are refused too; a proof derives them from the axiom. A refused line is told the sentence to cite.
 
 After an axiom citation states an existential, name its witness with `Let Y be such a set. (Existence from L)`. The older direct Pairing-witness surface form—`There is a set Y = {a, b}. (Axiom of pairing)`—remains accepted for compatibility, but it is legacy rather than the design to extend. Do not use it as the template for Union, Power Set, or Infinity.
 
 Separation and Replacement are schema citations. For axiom-instance and `Set property` examples that are more representative of set-theory work, see the complete proofs below and the fixtures in `tests/setTheoryProofs/`.
 
-Finite sets can be declared with `Let A be a finite set. (Declaration)` or
-with an exact cardinality: `Let A be a finite set of cardinality 3.
-(Declaration)`. The equivalent formula forms are `A is finite`,
+A nonempty set can be declared with `Let A be a nonempty set. (Declaration)`.
+The line states `exists u, In(u, A)`; a plural declaration such as
+`Let A, B be nonempty sets. (Declaration)` states the corresponding
+existential for each name. A family of subsets is declared with
+`Let F be a family of subsets of A. (Declaration)`. It states
+`forall S, (In(S, F) -> S subseteq A)`: every member of F is a subset of A.
+The carrier A must already be declared, either on an earlier line or in an
+earlier clause of the same declaration. This does not say that F itself is a
+subset of A.
+
+Finite and infinite sets can be declared in the singular or plural:
+`Let A be a finite set. (Declaration)`, `Let A, B be finite sets.
+(Declaration)`, and `Let A, B be infinite sets. (Declaration)`. The
+plural declarations state the corresponding `Finite` or `Infinite`
+formula for each name. An exact finite cardinality works the same way:
+`Let A, B be finite sets of cardinality 3. (Declaration)` states
+`Finite(A)`, `Cardinality(A, 3)`, `Finite(B)`, and
+`Cardinality(B, 3)`. The equivalent formula forms are `A is finite`,
 `A has cardinality 3`, `A has 3 elements`, and `Cardinality(A, 3)`.
 Cardinality arguments are metatheoretic nonnegative integers; they are not
 proof variables or first-order object terms. The set-theory rules cover
@@ -710,8 +774,9 @@ Set theory registers three, each cited for one sentence:
 
 - `u`, `A` and `B` stand for any terms. The line may be the sentence with its `forall` as above (the form `Set property` reads), the instance for particular terms (`x is in A union B iff (x is in A or x is in B)`), or the sentence closed over all its variables (`forall S, forall T, forall u, ...`); the biconditional may be written either way round. A definition takes no cited lines.
 - Nothing else is accepted. A true sentence about an operation, such as `x is in A union B iff x is in B union A`, is derived from the definition (proof 4 of `tests/testSetTheory/set_operation_definitions.txt` derives that union commutes) and is not cited as it. The terms must agree on the two sides, and so must the order of the sets in the disjunction or the conjunction. A refused line is told the sentence to cite.
+- Set-operation terms nest using parentheses: `A union (B intersection C)`, `(A union B) intersection C`, and `the power set of (A union B)`. Chains of one operation associate to the left, so `A union B union C` means `(A union B) union C`; `A intersection B intersection C` is analogous. Mixed chains have no precedence and must be parenthesized. Cartesian product remains binary, so a chain of three or more factors must also be parenthesized. Ordinary function applications may take set terms as arguments, for example `f(A union B)` and `Union(A, B)`.
 - The quantifier of the power set's subset clause must not capture a variable of a term. With `w` as the element or as the set, the clause would say something else (that every set that is not a member of itself is in the power set), so the line is refused. Renaming the bound variable gives the sentence for the same terms, and a constant spelled like a bound variable is another term and is not captured.
-- `x is in A union B` is a statement of its own, the membership `In(x, Union(A, B))`: that `x` has the property that defines the set. That it is the disjunction `x is in A or x is in B` is what the definition says, and a proof cites it to get from the one to the other (proof 9 of the same file). The phrases `x belongs to A union B` and `x is in the union of A and B` are still read as the disjunction itself; making them memberships like the others is planned (`todos.txt`).
+- Every membership wording denotes a membership atom `In(x, T)` (or `not In(x, T)`), with `T` the set term. This includes `x belongs to A union B`, `x is in the union of A and B`, `x belongs to the intersection of A and B`, `T contains x`, `T does not contain x`, and the member/element-of variants. The English terms `the union of A and B` and `the intersection of A and B` may be used wherever a set term is accepted; their operands are names or parenthesized set terms. The membership in a union is not itself the disjunction, and membership in an intersection is not itself the conjunction: `(Definition of union)` and `(Definition of intersection)` give those equivalences, which proofs cite to use them (proof 9 of `tests/testSetTheory/set_operation_definitions.txt` is the union example). The identity phrases `A is the union of B and C` and `A is the intersection of B and C` read as equations `A = Union(B, C)` and `A = Intersection(B, C)`. `A set-in B` means `A subseteq B`; `A set-contains B` means `B subseteq A`, and `not set-in` / `not set-contains` negate those subset claims. `x lies in A` and `A has x as an element` remain unsupported.
 - A definition adds no axiom, and the facility checks that it does not. What has to be shown is read off the sentence, not written by the theory: before a set is named, the definition shows that some set has exactly the members the sentence gives it, by an axiom that says so (Separation for the intersection, Power Set for the power set) or by a proof from the axioms (Pairing and Union for the union: the proof that the union of two sets exists, proof 2 of `tests/setTheoryProofs/set_operation_foundations.txt`). Extensionality gives that there is only one such set. A definition whose evidence fails is refused, and so is every line that cites it. A property that no set bounds, such as "the objects that are not members of `A`", names no set, since nothing says that there is one; it can be defined as a property, and not as a set.
 - `CartesianProduct` and `Pair` are declared but not defined, so no proof can cite a definition of them. The ordered pair will be `{{a}, {a, b}}` with readable syntax for it, and the product a set of such pairs; both wait for the singleton and the unordered pair to be terms (`todos.txt`).
 

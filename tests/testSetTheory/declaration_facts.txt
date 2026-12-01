@@ -1,65 +1,74 @@
-(* Declaration facts for nonempty sets, set families, and finite/infinite sets. *)
+(J46 declaration facts: nonempty sets, families of subsets, and plural finite/infinite sets.
+Each declaration states only the ordinary formula that its words express.
+The invalid controls keep the same symbol names in scope but change the requested
+fact, so a proof cannot obtain a fact for another set or a stronger property.)
 
-# 1: Nonempty set witness
+Use set theory.
+
+# 1: A nonempty set has a member
 ## Proof that
-### if A is nonempty.
-### then A has an element.
+### then In(u, A).
 
 1. Let A be a nonempty set. (Declaration)
 2. exists u, In(u, A). (Reiteration from 1)
+3. Let u be such an object. (Existence from 1)
+4. In(u, A). (Reiteration from 3)
 
-# 2: Plural nonempty sets
+# 2: A member of a family of subsets is a subset of the carrier
 ## Proof that
-### if A and B are nonempty.
-### then A has an element.
+### then T subseteq A.
 
-1. Let A, B be nonempty sets. (Declaration)
-2. exists u, In(u, A). (Reiteration from 1)
+1. Let A be any set, F be a family of subsets of A, T be any set. (Declaration)
+2. forall S, (In(S, F) -> S subseteq A). (Reiteration from 1)
+3. In(T, F). (Premise)
+4. In(T, F) -> T subseteq A. (Universal Instantiation from 2)
+5. T subseteq A. (Modus Ponens from 4, 3)
 
-# 3: Family member subset
+# 3: Each set in a plural finite declaration is finite
 ## Proof that
-### if F is a family of subsets of A.
-### then each member of F is a subset of A.
-
-1. Let A be any set, F be a family of subsets of A. (Declaration)
-2. forall S, (In(S, F) -> (forall u, (In(u, S) -> In(u, A)))). (Reiteration from 1)
-
-# 4: Plural finite sets
-## Proof that
-### if A and B are finite.
-### then B is finite.
+### then Finite(B).
 
 1. Let A, B be finite sets. (Declaration)
 2. Finite(B). (Reiteration from 1)
 
-# 5: Finite cardinalities
+# 4: Each set in a plural infinite declaration is infinite
 ## Proof that
-### if A and B have cardinality 3.
-### then B has cardinality 3.
+### then Infinite(B).
+
+1. Let A and B be infinite sets. (Declaration)
+2. Infinite(B). (Reiteration from 1)
+
+# 5: Each set in a plural finite-cardinality declaration has that cardinality
+## Proof that
+### then Cardinality(B, 3).
 
 1. Let A, B be finite sets of cardinality 3. (Declaration)
 2. Cardinality(B, 3). (Reiteration from 1)
 
-# 6: Invalid element of wrong set
-## Invalid: the declaration makes A, not B, nonempty
-### if A is nonempty.
-### then B has an element.
+# 6: Nonemptiness is not transferred to a different set
+## Invalid: wrong set — A is nonempty, but B is only declared to be a set.
+### then exists u, In(u, B).
 
-1. Let A be a nonempty set. (Declaration)
+1. Let A be a nonempty set, B be a set. (Declaration)
 2. exists u, In(u, B). (Reiteration from 1)
 
-# 7: Invalid ordinary set is nonempty
-## Invalid: an ordinary set is not declared nonempty
-### if A is a set.
-### then A has an element.
+# 7: A set declaration does not imply nonemptiness
+## Invalid: no existential fact — declaring A to be a set states no membership existential.
+### then exists u, In(u, A).
 
 1. Let A be a set. (Declaration)
 2. exists u, In(u, A). (Reiteration from 1)
 
-# 8: Invalid finite name
-## Invalid: only A is finite
-### if A is finite and B is a set.
-### then B is finite.
+# 8: Finiteness is not transferred to a different set
+## Invalid: wrong set — A is finite, but B is only declared to be a set.
+### then Finite(B).
 
 1. Let A be a finite set, B be a set. (Declaration)
 2. Finite(B). (Reiteration from 1)
+
+# 9: A family of subsets is not itself necessarily a subset of its carrier
+## Invalid: family is not a member — the declaration constrains members of F, not F itself.
+### then F subseteq A.
+
+1. Let A, B be any sets, F be a family of subsets of A. (Declaration)
+2. F subseteq A. (Reiteration from 1)

@@ -80,6 +80,7 @@ Two things worth knowing before writing new proof text
 
 import re
 import sys
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -88,6 +89,7 @@ import SyLoPy.source.FormulaLogic as fl
 import SyLoPy.source.TermLogic as tl
 import SyLoPy.source.ProofContext as pc
 from SyLoPy.source.ProofJustification import parse_justification, theorem_titles
+from .Notation import rewrite_formula_symbols
 from SyLoPy.source.ProofElaboration import (
     CoreOrigin,
     ElaboratedEntries,
@@ -110,6 +112,41 @@ from SyLoPy.source.ProofElaboration import (
 # the same pattern at each of the several call sites below.
 _BEGIN_SUBPROOF_RE = re.compile(r'^begin\s+subproof', re.I)
 _END_SUBPROOF_RE = re.compile(r'^end\s+subproof', re.I)
+
+_BASE_LOGICAL_NOTATION_TABLE = {
+    "∧": "and",
+    "∨": "or",
+    "¬": "not",
+    "→": "->",
+    "↔": "<->",
+    "∀": "forall",
+    "∃": "exists",
+}
+
+_ACTIVE_DECLARATION_ENVIRONMENT = ContextVar(
+    "active_declaration_environment", default=None
+)
+
+
+def _declaration_environment(environment=None):
+    """Return the selected theory environment for declaration parsing.
+
+    LineBreakSyntax wraps legacy splitter functions with one-argument
+    callables. The scoped ContextVar carries the active environment through
+    those wrappers without changing their callable signatures.
+    """
+    if environment is not None:
+        return environment
+    active = _ACTIVE_DECLARATION_ENVIRONMENT.get()
+    return active if active is not None else _cached_default_environment()
+
+
+def _split_declaration_clauses_with_environment(text, environment):
+    token = _ACTIVE_DECLARATION_ENVIRONMENT.set(environment)
+    try:
+        return split_declaration_clauses(text)
+    finally:
+        _ACTIVE_DECLARATION_ENVIRONMENT.reset(token)
 
 _USE_THEORY_RE = re.compile(r'^use\s+(.+?)\.?$', re.I)
 _SUPPORTED_THEORIES = {
@@ -383,12 +420,22 @@ def _parse_surface_expression(text: str, bound_vars: Optional[set] = None,
     the recursive formula and phrase parser registries.
     """
     bound_vars = bound_vars or set()
+    notation_environment = (
+        environment if environment is not None else _cached_default_environment()
+    )
+    normalized_text = rewrite_formula_symbols(
+        text, notation_environment.notation_table
+    )
     if environment is not None:
         for formula_parser in environment.formula_parsers:
-            expression = formula_parser(text, bound_vars)
+            expression = formula_parser(normalized_text, bound_vars)
             if expression is not None:
                 return expression
-    return SurfaceExpression("core", parse_formula(text, bound_vars, environment), text)
+    return SurfaceExpression(
+        "core",
+        parse_formula(normalized_text, bound_vars, environment),
+        text,
+    )
 
 
 def _parse_premise_part(part: str, environment: Optional[TheoryEnvironment]) -> fl.Formula:
@@ -461,8 +508,10 @@ def parse_declaration_prefix(
     `elaborate_compound_declaration`, which is the single declaration-recipe
     dispatch path. This fallback does not dispatch structure recipes.
     """
+    if environment is None:
+        environment = _declaration_environment()
     s = text.strip().rstrip('.').strip()
-    
+
     # Try to parse as a "Let..." declaration first
     if re.match(r'^let\b', s, flags=re.I):
         m = re.search(r'\bsuch\s+that\s*:?\s*', s, flags=re.I)
@@ -480,7 +529,7 @@ def parse_declaration_prefix(
             return [], None
 
         declarations: List[pl.Declaration] = []
-        for clause in split_declaration_clauses(m.group(1)):
+        for clause in _split_declaration_clauses_with_environment(m.group(1), environment):
             dc = parse_declaration_clause(clause)
             if dc.domain is not None:
                 raise ValueError(
@@ -495,8 +544,6 @@ def parse_declaration_prefix(
     
     # Try to parse as a plain declaration like "X and Y are sets" without "Let"
     if re.search(r'\b(?:be|are)\b', s, flags=re.I):
-        if _text_is_recognized_formula(s, environment):
-            return [], None
         m = re.search(r'\bsuch\s+that\s*:?\s*', s, flags=re.I)
         if m:
             declaration_text = s[:m.start()].strip()
@@ -506,6 +553,11 @@ def parse_declaration_prefix(
         else:
             declaration_text = s
             formula_text = None
+
+        # A whole clause recognized by the active formula parsers is a
+        # premise, not a declaration whose descriptor happens to match it.
+        if formula_text is None and _reads_as_formula(declaration_text, environment):
+            return [], None
 
         try:
             dc = parse_declaration_clause(declaration_text)
@@ -544,6 +596,8 @@ def split_declaration_clauses(
     splitting is the same mechanical problem for every structure type a
     theory module might ever declare, not something specific to posets.
     """
+    if environment is None:
+        environment = _declaration_environment()
     parts: List[str] = []
     depth = 0
     buf: List[str] = []
@@ -734,6 +788,38 @@ class PropositionDeclarationRecipe:
 
 
 
+class PropositionDeclarationRecipe:
+    """Declare proposition-like names as zero-argument predicates."""
+
+    name = "proposition"
+    _descriptors = {
+        "proposition",
+        "propositions",
+        "statement",
+        "statements",
+        "propositional variable",
+        "propositional variables",
+    }
+
+    def try_match(self, clauses, index):
+        if index >= len(clauses):
+            return None
+        clause = clauses[index]
+        if clause.domain is not None or clause.is_tuple:
+            return None
+        if clause.normalized_descriptor not in self._descriptors:
+            return None
+        declarations = [
+            pl.Declaration(
+                name=name,
+                kind=pl.DeclarationKind.PREDICATE,
+                arity=0,
+            )
+            for name in clause.names
+        ]
+        return (1, declarations, [], [])
+
+
 _IDENTIFIER_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 _BARE_NAME_LIST_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*\s*,?$')
 
@@ -757,11 +843,67 @@ _FORMULA_START_RE = re.compile(
 )
 
 
+def _parse_base_equality_phrase(text: str, bound_vars: set) -> Optional[fl.Formula]:
+    """Read the base-logic equality wordings owned by the equality parser."""
+    s = re.sub(r"\s+", " ", text.strip().rstrip(".")).strip()
+    match = re.fullmatch(
+        r"([A-Za-z_][A-Za-z0-9_]*)\s+and\s+([A-Za-z_][A-Za-z0-9_]*)"
+        r"\s+are\s+(not\s+equal|different|distinct|equal)",
+        s,
+        flags=re.I,
+    )
+    if match is None:
+        return None
+
+    left_name, right_name, wording = match.groups()
+
+    def name_term(name: str) -> tl.Term:
+        return tl.VariableTerm(name) if name in bound_vars else tl.ConstantTerm(name, name)
+
+    equality = fl.Equals(name_term(left_name), name_term(right_name))
+    return fl.Not(equality) if wording.lower() != "equal" else equality
+
+
+def _reads_as_formula(text: str, environment: Optional[TheoryEnvironment] = None) -> bool:
+    """Whether the active formula parsers accept the whole clause.
+
+    A clause that is also accepted by a declaration recipe is ambiguous and
+    must be reported, rather than silently assigned to either grammar.
+    """
+    if environment is None:
+        environment = _declaration_environment()
+    candidate = text.strip().rstrip(".").strip()
+    if not candidate:
+        return False
+    try:
+        _parse_surface_expression(candidate, environment=environment)
+    except (TypeError, ValueError):
+        return False
+
+    try:
+        declaration_clause = parse_declaration_clause(candidate)
+    except (TypeError, ValueError):
+        return True
+
+    for recipe in environment.declaration_recipes:
+        try:
+            match = recipe.try_match([declaration_clause], 0)
+        except (TypeError, ValueError):
+            match = None
+        if match is not None:
+            recipe_name = getattr(recipe, "name", type(recipe).__name__)
+            raise ElaborationError(
+                f"clause {candidate!r} is recognized both as a formula and "
+                f"by declaration recipe {recipe_name!r}"
+            )
+    return True
+
+
 def _text_after_is_declaration_start(
     s: str,
     environment: Optional[TheoryEnvironment] = None,
 ) -> bool:
-    if _text_is_recognized_formula(s, environment):
+    if _reads_as_formula(s, environment):
         return False
     return bool(_DECL_START_RE.match(s.strip()))
 
@@ -782,6 +924,8 @@ def _split_compound_declaration_items(
     argument lists.  Once a premise clause has begun, a top-level comma is a
     clause separator unless the following text starts another declaration.
     """
+    if environment is None:
+        environment = _declaration_environment()
     items: List[str] = []
     buf: List[str] = []
     depth = 0
@@ -810,6 +954,8 @@ def _split_compound_declaration_items(
         text = text.strip()
         if not text:
             return False
+        if _reads_as_formula(text, environment):
+            return True
         if _text_after_is_formula_start(text):
             return True
         # A symbol named "a" can begin a membership premise ("a in X").
@@ -846,8 +992,7 @@ def _split_compound_declaration_items(
             current = ''.join(buf).strip()
             # "Let X and Y be sets" / "Let X, Y and Z be sets": here "and" joins
             # the names of one clause, exactly like the grouped-name commas below.
-            if (_is_bare_name_list(current)
-                    and _text_after_is_declaration_start(rest, environment)):
+            if _is_bare_name_list(current) and _text_after_is_declaration_start(rest, environment):
                 buf.append(body[i:i + 5])
                 i += 5
                 continue
@@ -1004,18 +1149,28 @@ def _surface_declaration_from_clause(
     )
 
 
-def parse_surface_declaration_statement(
+def _parse_surface_declaration_statement_with_environment_impl(
     text: str,
     span: SourceSpan,
-    environment: Optional[TheoryEnvironment] = None,
+    environment: TheoryEnvironment,
 ) -> Optional[SurfaceDeclarationStatement]:
     """Parse the coordinated surface language beginning with `Let`.
 
     This is intentionally a small hand-written grammar. It recognizes
-    declaration clauses and premise clauses independently; formulas are not
-    parsed until elaboration.
+    declaration clauses and premise clauses independently. A whole-clause
+    formula parse decides ambiguous be/are clauses; expressions are lowered
+    into the proof only during elaboration.
     """
-    source = text.strip().rstrip('.').strip()
+    # Keep the policy wrapper's "such that" normalization when this helper
+    # is called with an explicitly selected theory environment.
+    normalized_text = re.sub(
+        r"\bsuch\s+that\s*(?!:)",
+        "such that: ",
+        text,
+        count=1,
+        flags=re.I,
+    )
+    source = normalized_text.strip().rstrip('.').strip()
     if not re.match(r'^let\b', source, re.I):
         return None
 
@@ -1043,7 +1198,8 @@ def parse_surface_declaration_statement(
 
     for item in _split_compound_declaration_items(body, environment):
         item = item.strip()
-        if _text_is_recognized_formula(item, environment):
+        if (re.search(r'\b(?:be|are)\b', item, re.I)
+                and _reads_as_formula(item, environment)):
             clauses.append(SurfacePremiseClause(item.rstrip('.'), span))
         elif re.search(r'\b(?:be|are)\b', item, re.I):
             clauses.append(_surface_declaration_from_clause(item, span))
@@ -1071,6 +1227,30 @@ def parse_surface_declaration_statement(
 
     return SurfaceDeclarationStatement(clauses, span)
 
+
+
+def _parse_surface_declaration_statement_with_environment(
+    text: str,
+    span: SourceSpan,
+    environment: TheoryEnvironment,
+) -> Optional[SurfaceDeclarationStatement]:
+    token = _ACTIVE_DECLARATION_ENVIRONMENT.set(environment)
+    try:
+        return _parse_surface_declaration_statement_with_environment_impl(
+            text, span, environment
+        )
+    finally:
+        _ACTIVE_DECLARATION_ENVIRONMENT.reset(token)
+
+
+def parse_surface_declaration_statement(
+    text: str,
+    span: SourceSpan,
+) -> Optional[SurfaceDeclarationStatement]:
+    """Public two-argument parser retained for the policy/line-break wrappers."""
+    return _parse_surface_declaration_statement_with_environment(
+        text, span, _cached_default_environment()
+    )
 
 
 def _surface_clause_to_recipe_clause(clause: SurfaceDeclarationClause, is_declared=None) -> DeclarationClause:
@@ -1345,10 +1525,7 @@ def _parse_surface_sequence(
 
         if _BEGIN_SUBPROOF_RE.match(stripped):
             body, next_index = _parse_surface_sequence(
-                lines,
-                index + 1,
-                stop_at_end=True,
-                environment=environment,
+                lines, index + 1, stop_at_end=True, environment=environment
             )
             end_item = lines[next_index - 1]
             entries.append(SurfaceSubproof(
@@ -1365,10 +1542,7 @@ def _parse_surface_sequence(
 
         if _BEGIN_SUBPROOF_RE.match(rest):
             body, next_index = _parse_surface_sequence(
-                lines,
-                index + 1,
-                stop_at_end=True,
-                environment=environment,
+                lines, index + 1, stop_at_end=True, environment=environment
             )
             end_item = lines[next_index - 1]
             entries.append(SurfaceSubproof(
@@ -1390,10 +1564,8 @@ def _parse_surface_sequence(
         line_span = _surface_span(item, label)
         declaration_statement = None
         if justification_text.strip().lower() in {"declaration", "declare"}:
-            declaration_statement = parse_surface_declaration_statement(
-                formula_text,
-                line_span,
-                environment,
+            declaration_statement = _parse_surface_declaration_statement_with_environment(
+                formula_text, line_span, environment or _cached_default_environment()
             )
         line = SurfaceLine(
             label=label,
@@ -1409,10 +1581,7 @@ def _parse_surface_sequence(
             while index < len(lines) and _BEGIN_SUBPROOF_RE.match(lines[index].text.strip()):
                 begin_item = lines[index]
                 body, next_index = _parse_surface_sequence(
-                    lines,
-                    index + 1,
-                    stop_at_end=True,
-                    environment=environment,
+                    lines, index + 1, stop_at_end=True, environment=environment
                 )
                 end_item = lines[next_index - 1]
                 line.subproofs.append(SurfaceSubproof(
@@ -1460,11 +1629,12 @@ def parse_surface_proof(
     environment: Optional[TheoryEnvironment] = None,
 ) -> SurfaceProof:
     """Parse proof text without lowering natural-language proof constructs."""
+    if environment is None:
+        environment = _cached_default_environment()
+    else:
+        environment = _with_base_line_elaborators(environment)
     logical_lines, raw_lines = _prepare_surface_lines(text)
-    entries, consumed = _parse_surface_sequence(
-        logical_lines,
-        environment=environment,
-    )
+    entries, consumed = _parse_surface_sequence(logical_lines, environment=environment)
     if consumed != len(logical_lines):
         raise ElaborationError("not all proof lines were consumed")
     return SurfaceProof(entries=entries, raw_lines=raw_lines, source_text=text)
@@ -1627,29 +1797,87 @@ def _base_line_elaborators():
     )
 
 
+def _carries_base_syntax(environment: TheoryEnvironment, base_elaborators) -> bool:
+    """Does `environment` already hold what `_with_base_line_elaborators` adds?
+
+    It does when the base line elaborators come first, the base equality phrase
+    parser comes first, and every base notation symbol reads as the base table
+    says; adding them again would change nothing.
+    """
+    elaborators = environment.line_elaborators
+    count = len(base_elaborators)
+    if len(elaborators) < count or any(
+        elaborators[index] is not base_elaborators[index] for index in range(count)
+    ):
+        return False
+    if any(item in base_elaborators for item in elaborators[count:]):
+        return False
+    phrase_parsers = environment.phrase_parsers
+    if not phrase_parsers or phrase_parsers[0] is not _parse_base_equality_phrase:
+        return False
+    if any(item is _parse_base_equality_phrase for item in phrase_parsers[1:]):
+        return False
+    table = environment.notation_table
+    return all(
+        table.get(symbol) == reading
+        for symbol, reading in _BASE_LOGICAL_NOTATION_TABLE.items()
+    )
+
+
 def _with_base_line_elaborators(environment: TheoryEnvironment) -> TheoryEnvironment:
-    """Add base proof syntax to an explicitly selected theory without mutation."""
+    """Add base proof syntax to an explicitly selected theory without mutation.
+
+    An environment that already carries the base syntax is returned as it is:
+    adding it again would produce an equal environment, and the recursive
+    formula parsers re-enter here with the environment they were given.
+    """
     base_elaborators = _base_line_elaborators()
-    base_recipes = [PropositionDeclarationRecipe(), TypedFunctionDeclarationRecipe()]
+    if _carries_base_syntax(environment, base_elaborators):
+        return environment
+    base_environment = TheoryEnvironment(
+        name="base logic",
+        notation_table=_BASE_LOGICAL_NOTATION_TABLE,
+    )
+    notation_table = base_environment.extended(environment).notation_table
     return replace(
         environment,
+        notation_table=notation_table,
         line_elaborators=[
             *base_elaborators,
             *(item for item in environment.line_elaborators
               if item not in base_elaborators),
         ],
-        formula_parsers=[
-            *([] if any(parser is try_parse_equality_phrase
-                       for parser in environment.formula_parsers)
-              else [try_parse_equality_phrase]),
-            *environment.formula_parsers,
-        ],
-        declaration_recipes=[
-            *(item for item in base_recipes
-              if not any(type(item) is type(existing) for existing in environment.declaration_recipes)),
-            *environment.declaration_recipes,
+        phrase_parsers=[
+            _parse_base_equality_phrase,
+            *(item for item in environment.phrase_parsers
+              if item is not _parse_base_equality_phrase),
         ],
     )
+
+
+def base_logic_environment() -> TheoryEnvironment:
+    """The common logic backend as an environment: the proof syntax every proof
+    has, the rule `Algebra`, and the declaration phrases for propositions and for
+    typed functions. No subject of mathematics is in it: every theory is built on
+    it, and `Use ZFC.` is this and ZFC's axioms."""
+    return TheoryEnvironment(
+        name="base logic",
+        line_elaborators=list(_base_line_elaborators()),
+        phrase_parsers=[_parse_base_equality_phrase],
+        notation_table=_BASE_LOGICAL_NOTATION_TABLE,
+        rules=[pl.AlgebraRule()],
+        declaration_recipes=[
+            PropositionDeclarationRecipe(),
+            TypedFunctionDeclarationRecipe(),
+        ],
+    )
+
+
+def environment_on_base_logic(*theories: TheoryEnvironment) -> TheoryEnvironment:
+    """The base logic with `theories` on it, in the order given: what a file is
+    parsed and checked in when its `Use` lines name those theories (see
+    `Theories.theory_environment`, which says which)."""
+    return _with_base_line_elaborators(base_logic_environment().extended(*theories))
 
 
 def default_theory_environment() -> TheoryEnvironment:
@@ -1666,13 +1894,12 @@ def default_theory_environment() -> TheoryEnvironment:
     theory reachable through more than one path is just a harmless no-op the
     second time. Rules are the same when `InferenceRule.same_configuration`
     says so: two inductions over different types are two rules.
+
+    This is the environment of a file that has no `Use` line. A file that has
+    some gets the theories they name, with what those are built on, and nothing
+    else (see `Theories`).
     """
-    environment = TheoryEnvironment(
-        line_elaborators=list(_base_line_elaborators()),
-        rules=[pl.AlgebraRule()],
-        formula_parsers=[try_parse_equality_phrase],
-        declaration_recipes=[PropositionDeclarationRecipe(), TypedFunctionDeclarationRecipe()],
-    )
+    environment = base_logic_environment()
     try:
         import SyLoPy.source.SetTheory as st
         environment = environment.extended(st.SET_THEORY_ENVIRONMENT)
@@ -1693,7 +1920,7 @@ def default_theory_environment() -> TheoryEnvironment:
         environment = environment.extended(dm.DISCRETE_MATH_ENVIRONMENT)
     except ImportError:
         pass
-    return environment
+    return _with_base_line_elaborators(environment)
 
 
 class _ElaborationContext:
@@ -1941,10 +2168,7 @@ class _ElaborationContext:
             declarations = []
 
             if tag in ('premise', 'declare'):
-                parsed_declarations, remainder = parse_declaration_prefix(
-                    entry.formula_text,
-                    self.environment,
-                )
+                parsed_declarations, remainder = parse_declaration_prefix(entry.formula_text, self.environment)
                 if parsed_declarations:
                     declarations = parsed_declarations
                     if remainder is None:
@@ -2038,10 +2262,13 @@ def parse_proof_text(
     titles; the :class:`~ProofLogic.TheoremRule` objects themselves go in the
     ``rules`` of the :class:`~ProofLogic.Proof` that checks the entries.
     """
-    if environment is None:
-        environment = _cached_default_environment()
-    surface = parse_surface_proof(text, environment)
-    entries = elaborate_proof(surface, environment, theorem_names)
+    active_environment = (
+        default_theory_environment()
+        if environment is None
+        else _with_base_line_elaborators(environment)
+    )
+    surface = parse_surface_proof(text, active_environment)
+    entries = elaborate_proof(surface, active_environment, theorem_names)
     return entries, surface.raw_lines
 
 

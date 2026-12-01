@@ -70,6 +70,17 @@ CHOICE = (
     "exists C, forall A, (In(A, X) -> exists a, "
     "(In(a, A) and In(a, C) and forall b, ((In(b, A) and In(b, C)) -> b = a))))"
 )
+# Infinity is cited for one sentence too, and is stated with `In` and `=` alone:
+# the empty set is not a symbol of ZFC, so "contains the empty set" is "has a
+# member with no members". Its rule is covered, near miss by near miss, in
+# test_axiom_citation_rules.py; this module checks that the text is the formula.
+INFINITY = (
+    "exists X, ((exists e, (In(e, X) and forall z, not In(z, e))) and "
+    "forall y, (In(y, X) -> exists S, "
+    "((forall u, (In(u, S) iff (In(u, y) or u = y))) and In(S, X))))"
+)
+INFINITY_SWAPPED = INFINITY.replace("(In(u, y) or u = y)", "(u = y or In(u, y))")
+assert INFINITY_SWAPPED != INFINITY
 
 EXTENSIONALITY_CITATION = "Axiom of extensionality"
 FOUNDATION_CITATION = "Axiom of foundation"
@@ -238,7 +249,10 @@ def counterexample(sentence, axiom):
     (EXT_SWAPPED, None, st._EXTENSIONALITY_AXIOM_SWAPPED),
     (FOUND, st.FOUNDATION_TEXT, st.FOUNDATION_AXIOM),
     (CHOICE, st.CHOICE_TEXT, st.CHOICE_AXIOM),
-], ids=["extensionality", "extensionality swapped", "foundation", "choice"])
+    (INFINITY, st.INFINITY_TEXT, st.INFINITY_AXIOM),
+    (INFINITY_SWAPPED, None, st.InfinityAxiomRule.axiom_variants[1]),
+], ids=["extensionality", "extensionality swapped", "foundation", "choice",
+        "infinity", "infinity swapped"])
 def test_the_sentence_parses_to_the_formula_the_rule_compares_with(text, constant, formula):
     assert pl._ast_eq(pp.parse_formula(text), formula)
     if constant is not None:
@@ -702,7 +716,7 @@ FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "testSetTheory" / "zfc
 def test_the_fixture_proves_with_each_axiom_and_refuses_what_only_looked_like_it():
     results = mp.run_multi_proof_file(FIXTURE.read_text())
     behaved = {number: (expected, ok, crashed) for number, expected, ok, _message, crashed in results}
-    valid = {"1", "2", "3", "5", "6", "8", "10", "12", "17"}
+    valid = {"1", "2", "3", "5", "6", "8", "10", "12", "17", "18"}
     invalid = {"4", "7", "9", "11", "13", "14", "15", "16"}
     assert set(behaved) == valid | invalid
     for number in valid:
@@ -720,3 +734,9 @@ def test_the_fixture_proves_with_each_axiom_and_refuses_what_only_looked_like_it
     assert messages["15"].startswith("Line 1: asserted as an axiom, but does not match any declared axioms")
     assert "; cite it by name instead: " in messages["15"] and "(Axiom of choice)" in messages["15"], messages["15"]
     assert "cite it by name instead" not in messages["16"], messages["16"]
+    # Proof 18 derives Infinity as it reads with `EmptySet` named from the sentence in
+    # `In` and `=`, using Extensionality and `Set property`: nothing is lost by the
+    # axiom's not naming the empty set.
+    proof_18 = FIXTURE.read_text().split("# 18:")[1]
+    for citation in ("(Axiom of infinity)", "(Axiom of extensionality)", "(Set property)"):
+        assert citation in proof_18, citation

@@ -66,11 +66,11 @@ To inspect lowering, call `ProofParser.format_core_proof(entries)` after `parse_
 
 ### Definitions
 
-A definition names a symbol by a sentence and adds no axiom. The facility is `source/Definitions.py`, and using it needs no parser extension and no kernel change. A theory builds `Definition` values (set theory with `set_definition(...)` in `source/SetTheory.py`): the new symbol, its sentence `definiendum iff definiens`, and, for a symbol that names a thing, `ByRule` or `ByProof` evidence for the existence claim the facility derives from the sentence. `definition_declarations`, `definition_rules` and `definition_titles` turn the definitions into the symbols' declarations, one zero-premise `DefinitionRule` each, and the titles for `citable_titles`; the theory puts them in its `TheoryEnvironment`, and the kernel sees ordinary rules. The evidence is checked in the theory without any definition's rule, so a definition cannot rest on itself or on another: the evidence may mention the symbols that earlier definitions declared, but it cannot cite them or use what they say, and a definition whose existence proof needs that is not supported yet (`todos.txt`). One form is built by the module itself, `unique_or_default_definition`, for a term that exists only under a condition (`f(x)` for an `x` in the domain of `f`, `sup(X)`, `max(X)`; owner decision of 2026-11-18). Its sentence says that the value is the only thing with the property when exactly one thing has it, and a default (the empty set, in set theory) otherwise. The builder writes the evidence, a proof by cases that holds for any property and so never needs what an earlier definition says, and the facility checks it like any other; the kernel is unchanged. No theory registers a definition of this form yet. The user-facing description is in `docs/PROOF_FILE_FORMAT.md`.
+A definition names a symbol by a sentence and adds no axiom. The facility is `source/Definitions.py`, and using it needs no parser extension and no kernel change. A theory builds `Definition` values (set theory with `set_definition(...)` in `source/NaiveSetTheory.py`): the new symbol, its sentence `definiendum iff definiens`, and, for a symbol that names a thing, `ByRule` or `ByProof` evidence for the existence claim the facility derives from the sentence. `definition_declarations`, `definition_rules` and `definition_titles` turn the definitions into the symbols' declarations, one zero-premise `DefinitionRule` each, and the titles for `citable_titles`; the theory puts them in its `TheoryEnvironment`, and the kernel sees ordinary rules. The evidence is checked in the theory without any definition's rule, so a definition cannot rest on itself or on another: the evidence may mention the symbols that earlier definitions declared, but it cannot cite them or use what they say, and a definition whose existence proof needs that is not supported yet (`todos.txt`). One form is built by the module itself, `unique_or_default_definition`, for a term that exists only under a condition (`f(x)` for an `x` in the domain of `f`, `sup(X)`, `max(X)`; owner decision of 2026-11-18). Its sentence says that the value is the only thing with the property when exactly one thing has it, and a default (the empty set, in set theory) otherwise. The builder writes the evidence, a proof by cases that holds for any property and so never needs what an earlier definition says, and the facility checks it like any other; the kernel is unchanged. No theory registers a definition of this form yet. The user-facing description is in `docs/PROOF_FILE_FORMAT.md`.
 
 ### Registered examples and a line-elaborator pattern
 
-Set theory declares `EmptySet` and the binary predicate `In`. It registers whole-line membership/subset syntax and set-operation phrases through `formula_parsers`; recursive set formulas and terms through `nested_formula_parsers`, `phrase_parsers`, `phrase_spans`, and `term_parsers`; and `Subset proof below` through a line elaborator. Enumeration and set-builder forms lower to ordinary membership formulas. `EmptySetPropertyRule` and `SetEqualityRule` remain specialized inference rules, not merely parser sugar. `Union`, `Intersection` and `PowerSet` are not parser sugar or hand-written rules either: they are defined through the definition facility, while `CartesianProduct` and `Pair` are declared and not yet defined.
+Set theory is two layers and their combination (owner decision, 2026-11-27). `source/ZFC.py` is the axioms in the language of `In` and `=` alone: it declares `In`, registers the axiom rules by name (Extensionality, Foundation, Choice, Pairing, Union, Power Set, Infinity, and the Separation and Replacement schemas) and closes the axiom list. It has no syntax, no notation and no defined symbol, and it imports only the logic backend; `pytest_tests/test_set_theory_layers.py` holds it to that, and holds every axiom sentence to `In` and `=` with no free variable. So Infinity says that some member of a set has no members instead of naming `EmptySet`, which only the naive layer declares. `source/NaiveSetTheory.py` builds on it and is the larger module. It declares `EmptySet`, and it registers whole-line membership/subset syntax and set-operation phrases through `formula_parsers`; recursive set formulas and terms through `nested_formula_parsers`, `phrase_parsers`, `phrase_spans`, and `term_parsers`; and `Subset proof below` through a line elaborator. Enumeration and set-builder forms lower to ordinary membership formulas. `EmptySetPropertyRule` and `SetEqualityRule` remain specialized inference rules, not merely parser sugar. `Union`, `Intersection` and `PowerSet` are not parser sugar or hand-written rules either: they are defined through the definition facility, while `CartesianProduct` and `Pair` are declared and not yet defined. `source/SetTheory.py` re-exports the names of both modules and names their combination `SET_THEORY_ENVIRONMENT`, which number theory and the proof runner extend.
 
 Number theory extends the natural-number and set-theory environments. It registers quotient notation such as `n/a` as term syntax, divisibility and integerhood through nested formula parsers, and quotient defining-property and uniqueness rules. Its declarations include `Int`, `Plus`, `Times`, `Neg`, and `Quotient` (alongside the natural-number declarations it extends).
 
@@ -178,8 +178,8 @@ none, so a theory can close its list: `TheoryEnvironment.axioms_closed` reaches
 `ElaboratedEntries`, `Proof` and `ProofValidator`, and `ProofValidator.axioms_closed`
 is the one place the question is answered (the axiom check, the record of which
 axioms a proof used, the WLOG replay validators). A list that is not empty closes
-itself and needs no flag. Set theory closes an empty list, which is what retired
-generic `(Axiom)` for its four axioms. A refused `(Axiom)` line is answered with
+itself and needs no flag. ZFC closes an empty list (and so does its combination
+with the naive layer), which is what retired generic `(Axiom)` for the four set axioms. A refused `(Axiom)` line is answered with
 the rules of the proof that justify the formula outright (`citation` of a rule is
 the phrase a proof writes, when it is not the rule's `name`).
 
@@ -217,11 +217,13 @@ source-level bindings, while the kernel scopes operate only on elaborated
 entries. Their overlapping lexical semantics are maintained by regression
 tests.
 
-The `Use discrete math.` directive is currently validated and accepted, while
-the default environment remains backward-compatible and loads the available
-theory modules. A future language-version change can make directives select
-theory environments strictly after the existing proof fixtures have been
-updated.
+In a file of several proofs, a `Use` line that names a theory selects it: the
+file is parsed and checked in the common logic backend with that theory and the
+theories it is built on, and with nothing else (`source/Theories.py`;
+`docs/PROOF_FILE_FORMAT.md`, section 11). A file with no `Use` line keeps the
+default environment, which loads every theory module, so that a file written
+before means what it meant. The directive of a file of one proof (`Use discrete
+math.`) is validated and accepted, and selects nothing.
 
 A file of several proofs may also `Use` another file, and its proofs then cite
 that file's theorems by title. The runner never checks a file because another

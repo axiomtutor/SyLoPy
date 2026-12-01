@@ -51,6 +51,8 @@ def test_core_package_modules_import_cleanly():
         "SyLoPy.source.FormulaLogic, "
         "SyLoPy.source.ProofLogic, "
         "SyLoPy.source.NatThry, "
+        "SyLoPy.source.ZFC, "
+        "SyLoPy.source.NaiveSetTheory, "
         "SyLoPy.source.SetTheory"
     )
     assert result.returncode == 0, result.stderr
