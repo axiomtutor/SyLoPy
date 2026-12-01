@@ -92,13 +92,13 @@ def _patched_prepare_surface_lines(legacy: Any) -> Callable[[str], tuple[list[An
     return prepare
 
 
-def _patch_splitter(legacy: Any, name: str) -> Callable[[str], list[str]]:
+def _patch_splitter(legacy: Any, name: str) -> Callable[..., list[str]]:
     """Wrap a declaration splitter so it honors marked physical line breaks."""
     original: Callable[[str], list[str]] = getattr(legacy, name)
 
-    def split(text: str) -> list[str]:
+    def split(text: str, *args: Any, **kwargs: Any) -> list[str]:
         if DECLARATION_LINE_BREAK not in text:
-            return original(text)
+            return original(text, *args, **kwargs)
 
         result: list[str] = []
         for chunk in text.split(DECLARATION_LINE_BREAK):
@@ -108,7 +108,7 @@ def _patch_splitter(legacy: Any, name: str) -> Callable[[str], list[str]]:
             if chunk.lower().startswith("and "):
                 chunk = chunk[4:].lstrip()
             if chunk:
-                result.extend(original(chunk))
+                result.extend(original(chunk, *args, **kwargs))
         return result
 
     return split

@@ -341,6 +341,13 @@ Declarations are lexical: a name is visible at its nesting level and in
 descendant subproofs, but a declaration made inside a closed subproof is not
 visible outside it.
 
+A plain `NAME and NAME are ...` clause is a formula when an active formula
+parser reads the complete text, and otherwise remains a declaration. Base
+logic reads `A and B are equal.` as `A = B`; `A and B are not equal.`,
+`different`, and `distinct` are read as `not (A = B)`. Set theory's existing
+disjointness phrases follow the same rule. Unknown descriptors such as
+`A and B are integers.` remain declarations.
+
 Declarations support multiple names and ordinary typed/set-membership clauses, for example `Let X, Y be any set. (Declaration)`, `Let a be an integer. (Declaration)`, and `Let R be a reflexive relation on X. (Declaration)`. The names are available at that line and throughout its descendant scopes; declarations made in a closed subproof do not escape it.
 
 Names reserved as set-operation syntax cannot be declared as unrelated symbols.

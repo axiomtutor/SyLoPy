@@ -228,11 +228,7 @@ print(json.dumps({"results": [[r.file, r.proof_id, r.passed] for r in results],
 
 def in_another_process(seed, directory, *files):
     environment = dict(os.environ, PYTHONHASHSEED=str(seed),
-                       PYTHONPATH=os.pathsep.join([
-                           str(PROJECT_PARENT),
-                           str(vap.ROOT.parent),
-                           os.environ.get("PYTHONPATH", ""),
-                       ]))
+                       PYTHONPATH=os.pathsep.join([str(PROJECT_PARENT), os.environ.get("PYTHONPATH", "")]))
     done = subprocess.run([sys.executable, "-c", _SCRIPT, str(directory), *map(str, files)],
                           env=environment, capture_output=True, text=True, check=True)
     return json.loads(done.stdout.strip().splitlines()[-1])

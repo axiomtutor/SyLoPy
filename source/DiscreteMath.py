@@ -61,6 +61,7 @@ class RelationDeclarationRecipe:
         "equivalence": {"reflexive", "symmetric", "transitive"},
         "partial order": {"reflexive", "antisymmetric", "transitive"},
         "poset": {"reflexive", "antisymmetric", "transitive"},
+        "strict order": {"irreflexive", "transitive"},
         "strict partial order": {"irreflexive", "transitive"},
         "strict order": {"irreflexive", "transitive"},
         "strict poset": {"irreflexive", "transitive"},
