@@ -1,0 +1,53 @@
+(* `are` clauses choose formula or declaration by active formula parsing. *)
+
+# 1: Equal premise
+## Proof that
+### if A and B are equal.
+### then A = B.
+
+1. Let A, B be sets. (Declaration)
+2. A and B are equal. (Premise)
+3. A = B. (Reiteration from 2)
+
+# 2: Not equal premise
+## Proof that
+### if A and B are not equal.
+### then A and B are not equal.
+
+1. Let A, B be sets. (Declaration)
+2. A and B are not equal. (Premise)
+3. not (A = B). (Reiteration from 2)
+
+# 3: Different premise
+## Proof that
+### if A and B are different.
+### then A and B are different.
+
+1. Let A, B be sets. (Declaration)
+2. A and B are different. (Premise)
+3. not (A = B). (Reiteration from 2)
+
+# 4: Compound Let with equality formula
+## Proof that
+### if A and B are sets and equal.
+### then A = B.
+
+1. Let A and B be sets, and A and B are equal. (Declaration)
+2. A = B. (Reiteration from 1)
+
+# 5: Invalid claimed equality without a premise
+## Invalid: equal is not an equality derivation rule
+### if A and B are sets.
+### then A = B.
+
+1. Let A, B be sets. (Declaration)
+2. A = B. (Reiteration from 1)
+
+# 6: Invalid relation of dissimilarity
+## Invalid: different is not equality
+### if A and B are different.
+### then A = B.
+
+1. Let A, B be sets. (Declaration)
+2. A and B are different. (Premise)
+3. A = B. (Reiteration from 2)

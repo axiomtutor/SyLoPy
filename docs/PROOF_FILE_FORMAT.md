@@ -301,7 +301,24 @@ Declarations are lexical: a name is visible at its nesting level and in
 descendant subproofs, but a declaration made inside a closed subproof is not
 visible outside it.
 
+A plain `NAME and NAME are ...` clause is a formula when an active formula
+parser reads the complete text, and otherwise remains a declaration. Base
+logic reads `A and B are equal.` as `A = B`; `A and B are not equal.`,
+`different`, and `distinct` are read as `not (A = B)`. Set theory's existing
+disjointness phrases follow the same rule. Unknown descriptors such as
+`A and B are integers.` remain declarations.
+
 Declarations support multiple names and ordinary typed/set-membership clauses, for example `Let X, Y be any set. (Declaration)`, `Let a be an integer. (Declaration)`, and `Let R be a reflexive relation on X. (Declaration)`. The names are available at that line and throughout its descendant scopes; declarations made in a closed subproof do not escape it.
+
+Propositional names can be declared with `Let P be a proposition.`,
+`Let P, Q be propositions.`, `Let P be a statement.`, or
+`Let P be a propositional variable.`. These spellings declare zero-arity
+predicates, like `Let P be a predicate.`. A relation can use `Let R be a
+strict order on X.`, which is the same declaration as
+`Let R be a strict partial order on X.`. A function can use
+`Let f be a bijection from A to B.`, which gives `f` the same function,
+domain, codomain, and bijection metadata as
+`Let f: A -> B be a bijection.`.
 
 Typed unary functions use `Let f: X -> Y be a unary function. (Declaration)`.
 The domain and codomain names must already be declared sets; the declaration
@@ -309,6 +326,14 @@ records both names as function metadata. A set can also receive a symbolic
 defining predicate with `Let Y be a set with defining property P. (Declaration)`;
 `P` must already be a declared unary predicate, and this declaration adds the
 ordinary formula `forall u, (In(u, Y) iff P(u))`.
+
+Set declarations state their facts per name. `Let A be a nonempty set.`
+states `exists u, In(u, A)`, and plural nonempty declarations state that
+formula for each name. `Let F be a family of subsets of A.` states
+`forall S, (In(S, F) -> forall u, (In(u, S) -> In(u, A)))`.
+`Let A, B be finite sets.` states `Finite(A)` and `Finite(B)`;
+infinite declarations state `Infinite` for each name, and a finite cardinality
+declaration states both `Finite` and `Cardinality` for each name.
 
 `Let R be a reflexive relation on X` declares R as a relation on X in the usual sense, a subset of X × X, and the declaration line states that as a formula, the way `Let a be in X` states `In(a, X)`: `forall x, forall y, (R(x, y) -> (In(x, X) and In(y, X)))`, one for each relation the declaration names, at the place in the line where the relation is declared. It is the same however the relation is described, and wherever its carrier was declared (in the same statement, on an earlier line, or in an enclosing proof). A proof gets the memberships from a fact `R(a, b)` with the ordinary rules, for terms that were declared in no set at all:
 

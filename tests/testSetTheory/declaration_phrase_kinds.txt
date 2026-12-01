@@ -1,0 +1,34 @@
+(* Relation and bijection declaration phrases give the names their kinds. *)
+
+# 1: Strict order is a binary relation
+## Proof that
+### if X is a set and R is a strict order on X.
+### then R(a, b) can be stated for a and b in X.
+
+1. Let X be any set, R be a strict order on X, a, b be in X. (Declaration)
+2. R(a, b). (Premise)
+
+# 2: A named bijection is a unary function
+## Proof that
+### if f is a bijection from A to B.
+### then f(a) equals itself.
+
+1. Let A, B be any set, f be a bijection from A to B, a be in A. (Declaration)
+2. f(a) = f(a). (Reflexivity)
+
+# 3: Typed and phrase bijections agree
+## Proof that
+### if f and g are bijections from A to B.
+### then f(a) equals g(a) only when a term equality is proved.
+
+1. Let A, B be any set, f be a bijection from A to B, g: A -> B be a bijection, a be in A. (Declaration)
+2. f(a) = f(a). (Reflexivity)
+3. g(a) = g(a). (Reflexivity)
+
+# 4: Invalid: a relation is not an object term
+## Invalid: using a relation name as an equality term
+### if R is a strict order on X.
+### then R cannot be used as R = R.
+
+1. Let X be any set, R be a strict order on X. (Declaration)
+2. R = R. (Reflexivity)

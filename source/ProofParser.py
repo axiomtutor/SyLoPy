@@ -308,6 +308,27 @@ def parse_term(s: str, bound_vars=None, environment: Optional[TheoryEnvironment]
     )
 
 
+def try_parse_equality_phrase(text: str, bound_vars: set) -> Optional[SurfaceExpression]:
+    """Read the base-logic equality phrases used after ``are``."""
+    s = re.sub(r"\s+", " ", text.strip().rstrip(".")).strip()
+    match = re.fullmatch(
+        r"([A-Za-z_][A-Za-z0-9_]*)\s+and\s+"
+        r"([A-Za-z_][A-Za-z0-9_]*)\s+are\s+"
+        r"(equal|not equal|different|distinct)",
+        s,
+        flags=re.I,
+    )
+    if match is None:
+        return None
+    left_name, right_name, relation = match.groups()
+    left = parse_term(left_name, set(bound_vars))
+    right = parse_term(right_name, set(bound_vars))
+    formula = fl.Equals(left, right)
+    if relation.lower() != "equal":
+        formula = fl.Not(formula)
+    return SurfaceExpression("core", formula, s)
+
+
 
 def _parse_formula_or_bundle(text: str, environment: Optional[TheoryEnvironment] = None):
     """Parse one formula or a period-separated bundle of formulas.
@@ -335,6 +356,22 @@ def _lower_surface_expression(expression: SurfaceExpression) -> fl.Formula:
         left, right = expression.value
         return st.subset_formula(left, right)
     raise ValueError(f"no core lowering registered for surface expression kind {expression.kind!r}")
+
+
+def _text_is_recognized_formula(text: str, environment: Optional[TheoryEnvironment] = None) -> bool:
+    """Whether the active theories or base grammar read text as a whole formula."""
+    if environment is None:
+        environment = _cached_default_environment()
+    try:
+        expression = _parse_surface_expression(
+            text.strip().rstrip(".").strip(),
+            set(),
+            environment,
+        )
+        _lower_surface_expression(expression)
+        return True
+    except (TypeError, ValueError, ElaborationError):
+        return False
 
 
 def _parse_surface_expression(text: str, bound_vars: Optional[set] = None,
@@ -399,7 +436,10 @@ def _fallback_declarations_for_clause(dc: 'DeclarationClause') -> List[pl.Declar
     return [pl.Declaration(name=name, kind=kind, type_name=type_name) for name in dc.names]
 
 
-def parse_declaration_prefix(text: str) -> Tuple[List[pl.Declaration], Optional[str]]:
+def parse_declaration_prefix(
+    text: str,
+    environment: Optional[TheoryEnvironment] = None,
+) -> Tuple[List[pl.Declaration], Optional[str]]:
     """Parse a leading `Let ...` declaration clause, or a plain declaration like `X and Y are sets`.
 
     Returns `(declarations, formula_text)`.  A declaration-only line has
@@ -455,7 +495,7 @@ def parse_declaration_prefix(text: str) -> Tuple[List[pl.Declaration], Optional[
     
     # Try to parse as a plain declaration like "X and Y are sets" without "Let"
     if re.search(r'\b(?:be|are)\b', s, flags=re.I):
-        if _looks_like_disjointness_formula(s):
+        if _text_is_recognized_formula(s, environment):
             return [], None
         m = re.search(r'\bsuch\s+that\s*:?\s*', s, flags=re.I)
         if m:
@@ -488,7 +528,10 @@ def parse_declaration_prefix(text: str) -> Tuple[List[pl.Declaration], Optional[
 _DECLARATION_CLAUSE_SEPARATORS = (', and let ', ' and let ', ', let ', ' and ')
 
 
-def split_declaration_clauses(s: str) -> List[str]:
+def split_declaration_clauses(
+    s: str,
+    environment: Optional[TheoryEnvironment] = None,
+) -> List[str]:
     """Split the body of a `Let ...` declaration into clauses, paren-depth
     aware -- so the comma inside a tuple target like `(W, <)` is never
     mistaken for a clause boundary -- and accepting a "let" repeated per
@@ -520,7 +563,10 @@ def split_declaration_clauses(s: str) -> List[str]:
         if depth == 0:
             sep = next((c for c in _DECLARATION_CLAUSE_SEPARATORS if s.startswith(c, i)), None)
             if (sep == ' and ' and _is_bare_name_list(''.join(buf))
-                    and _text_after_is_declaration_start(s[i + len(sep):])):
+                    and _text_after_is_declaration_start(
+                        s[i + len(sep):],
+                        environment,
+                    )):
                 sep = None  # "X and Y be sets": this "and" joins the names of one clause
             if sep:
                 parts.append(''.join(buf).strip())
@@ -655,6 +701,38 @@ class TypedFunctionDeclarationRecipe:
         return (1, declarations, [], [])
 
 
+class PropositionDeclarationRecipe:
+    """Recognize propositional-name declarations as zero-arity predicates."""
+
+    name = "proposition"
+
+    def try_match(self, clauses, index):
+        if index >= len(clauses):
+            return None
+        clause = clauses[index]
+        descriptor = re.sub(r"\s+", " ", clause.normalized_descriptor).strip().lower()
+        descriptor = re.sub(r"^(?:a|an|the)\s+", "", descriptor)
+        if descriptor not in {
+            "proposition",
+            "propositions",
+            "statement",
+            "statements",
+            "propositional variable",
+            "propositional variables",
+        }:
+            return None
+        declarations = [
+            pl.Declaration(
+                name=name,
+                kind=pl.DeclarationKind.PREDICATE,
+                arity=0,
+                type_name=clause.descriptor.strip(),
+            )
+            for name in clause.names
+        ]
+        return (1, declarations, [], [])
+
+
 
 _IDENTIFIER_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 _BARE_NAME_LIST_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*\s*,?$')
@@ -679,19 +757,11 @@ _FORMULA_START_RE = re.compile(
 )
 
 
-def _looks_like_disjointness_formula(text: str) -> bool:
-    s = text.strip().rstrip('.').strip()
-    return bool(re.match(
-        r'^[A-Za-z_][A-Za-z0-9_]*\s+and\s+[A-Za-z_][A-Za-z0-9_]*\s+are\s+(?:not\s+)?disjoint(?:\b|$)',
-        s, flags=re.I,
-    ) or re.match(
-        r'^[A-Za-z_][A-Za-z0-9_]*\s+is\s+disjoint\s+from\s+[A-Za-z_][A-Za-z0-9_]*(?:\b|$)',
-        s, flags=re.I,
-    ))
-
-
-def _text_after_is_declaration_start(s: str) -> bool:
-    if _looks_like_disjointness_formula(s):
+def _text_after_is_declaration_start(
+    s: str,
+    environment: Optional[TheoryEnvironment] = None,
+) -> bool:
+    if _text_is_recognized_formula(s, environment):
         return False
     return bool(_DECL_START_RE.match(s.strip()))
 
@@ -700,7 +770,10 @@ def _text_after_is_formula_start(s: str) -> bool:
     return bool(_FORMULA_START_RE.match(s.strip()))
 
 
-def _split_compound_declaration_items(body: str) -> List[str]:
+def _split_compound_declaration_items(
+    body: str,
+    environment: Optional[TheoryEnvironment] = None,
+) -> List[str]:
     """Split a coordinated ``Let`` body into declaration and premise clauses.
 
     Commas have two roles in this language: they coordinate clauses and they
@@ -773,11 +846,12 @@ def _split_compound_declaration_items(body: str) -> List[str]:
             current = ''.join(buf).strip()
             # "Let X and Y be sets" / "Let X, Y and Z be sets": here "and" joins
             # the names of one clause, exactly like the grouped-name commas below.
-            if _is_bare_name_list(current) and _text_after_is_declaration_start(rest):
+            if (_is_bare_name_list(current)
+                    and _text_after_is_declaration_start(rest, environment)):
                 buf.append(body[i:i + 5])
                 i += 5
                 continue
-            if _text_after_is_declaration_start(rest):
+            if _text_after_is_declaration_start(rest, environment):
                 flush()
                 premise_mode = False
                 i += 5
@@ -798,12 +872,12 @@ def _split_compound_declaration_items(body: str) -> List[str]:
             if re.match(
                 r'^[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*$',
                 current,
-            ) and _text_after_is_declaration_start(rest):
+            ) and _text_after_is_declaration_start(rest, environment):
                 buf.append(ch)
                 i += 1
                 continue
             # A comma followed by another declaration starts a new clause.
-            if _text_after_is_declaration_start(rest):
+            if _text_after_is_declaration_start(rest, environment):
                 flush()
                 premise_mode = False
                 i += 1
@@ -866,6 +940,7 @@ def _surface_declaration_from_clause(
     relation_type_aliases = {
         'equivalence relation': ('reflexive', 'symmetric', 'transitive'),
         'equivalence': ('reflexive', 'symmetric', 'transitive'),
+        'strict order': ('irreflexive', 'transitive'),
         'strict partial order': ('irreflexive', 'transitive'),
         'strict poset': ('irreflexive', 'transitive'),
         'partial order': ('reflexive', 'antisymmetric', 'transitive'),
@@ -932,6 +1007,7 @@ def _surface_declaration_from_clause(
 def parse_surface_declaration_statement(
     text: str,
     span: SourceSpan,
+    environment: Optional[TheoryEnvironment] = None,
 ) -> Optional[SurfaceDeclarationStatement]:
     """Parse the coordinated surface language beginning with `Let`.
 
@@ -958,16 +1034,16 @@ def parse_surface_declaration_statement(
     if such_that:
         declaration_body = body[:such_that.start()].strip().rstrip(',')
         premise_body = body[such_that.end():].strip()
-        for item in _split_compound_declaration_items(declaration_body):
+        for item in _split_compound_declaration_items(declaration_body, environment):
             clauses.append(_surface_declaration_from_clause(item, span))
         for formula in split_top_level(premise_body, ' and '):
             if formula.strip():
                 clauses.append(SurfacePremiseClause(formula.strip(), span))
         return SurfaceDeclarationStatement(clauses, span)
 
-    for item in _split_compound_declaration_items(body):
+    for item in _split_compound_declaration_items(body, environment):
         item = item.strip()
-        if _looks_like_disjointness_formula(item):
+        if _text_is_recognized_formula(item, environment):
             clauses.append(SurfacePremiseClause(item.rstrip('.'), span))
         elif re.search(r'\b(?:be|are)\b', item, re.I):
             clauses.append(_surface_declaration_from_clause(item, span))
@@ -1242,6 +1318,7 @@ def _parse_surface_sequence(
     *,
     stop_at_end: bool = False,
     implicit_parent_label: Optional[str] = None,
+    environment: Optional[TheoryEnvironment] = None,
 ) -> Tuple[List[Any], int]:
     entries: List[Any] = []
     index = start
@@ -1267,7 +1344,12 @@ def _parse_surface_sequence(
             return entries, index + 1
 
         if _BEGIN_SUBPROOF_RE.match(stripped):
-            body, next_index = _parse_surface_sequence(lines, index + 1, stop_at_end=True)
+            body, next_index = _parse_surface_sequence(
+                lines,
+                index + 1,
+                stop_at_end=True,
+                environment=environment,
+            )
             end_item = lines[next_index - 1]
             entries.append(SurfaceSubproof(
                 body,
@@ -1282,7 +1364,12 @@ def _parse_surface_sequence(
         rest = match.group(2) if match else stripped
 
         if _BEGIN_SUBPROOF_RE.match(rest):
-            body, next_index = _parse_surface_sequence(lines, index + 1, stop_at_end=True)
+            body, next_index = _parse_surface_sequence(
+                lines,
+                index + 1,
+                stop_at_end=True,
+                environment=environment,
+            )
             end_item = lines[next_index - 1]
             entries.append(SurfaceSubproof(
                 body,
@@ -1303,7 +1390,11 @@ def _parse_surface_sequence(
         line_span = _surface_span(item, label)
         declaration_statement = None
         if justification_text.strip().lower() in {"declaration", "declare"}:
-            declaration_statement = parse_surface_declaration_statement(formula_text, line_span)
+            declaration_statement = parse_surface_declaration_statement(
+                formula_text,
+                line_span,
+                environment,
+            )
         line = SurfaceLine(
             label=label,
             formula_text=formula_text,
@@ -1317,7 +1408,12 @@ def _parse_surface_sequence(
         if 'below' in justification_text.lower():
             while index < len(lines) and _BEGIN_SUBPROOF_RE.match(lines[index].text.strip()):
                 begin_item = lines[index]
-                body, next_index = _parse_surface_sequence(lines, index + 1, stop_at_end=True)
+                body, next_index = _parse_surface_sequence(
+                    lines,
+                    index + 1,
+                    stop_at_end=True,
+                    environment=environment,
+                )
                 end_item = lines[next_index - 1]
                 line.subproofs.append(SurfaceSubproof(
                     body,
@@ -1335,7 +1431,10 @@ def _parse_surface_sequence(
                 if _is_descendant_label(next_label, label):
                     body_start = index
                     body, end = _parse_surface_sequence(
-                        lines, body_start, implicit_parent_label=label
+                        lines,
+                        body_start,
+                        implicit_parent_label=label,
+                        environment=environment,
                     )
                     if end <= body_start:
                         raise ElaborationError("could not determine implicit subproof boundary", line.span)
@@ -1356,10 +1455,16 @@ def _parse_surface_sequence(
     return entries, index
 
 
-def parse_surface_proof(text: str) -> SurfaceProof:
+def parse_surface_proof(
+    text: str,
+    environment: Optional[TheoryEnvironment] = None,
+) -> SurfaceProof:
     """Parse proof text without lowering natural-language proof constructs."""
     logical_lines, raw_lines = _prepare_surface_lines(text)
-    entries, consumed = _parse_surface_sequence(logical_lines)
+    entries, consumed = _parse_surface_sequence(
+        logical_lines,
+        environment=environment,
+    )
     if consumed != len(logical_lines):
         raise ElaborationError("not all proof lines were consumed")
     return SurfaceProof(entries=entries, raw_lines=raw_lines, source_text=text)
@@ -1525,12 +1630,24 @@ def _base_line_elaborators():
 def _with_base_line_elaborators(environment: TheoryEnvironment) -> TheoryEnvironment:
     """Add base proof syntax to an explicitly selected theory without mutation."""
     base_elaborators = _base_line_elaborators()
+    base_recipes = [PropositionDeclarationRecipe(), TypedFunctionDeclarationRecipe()]
     return replace(
         environment,
         line_elaborators=[
             *base_elaborators,
             *(item for item in environment.line_elaborators
               if item not in base_elaborators),
+        ],
+        formula_parsers=[
+            *([] if any(parser is try_parse_equality_phrase
+                       for parser in environment.formula_parsers)
+              else [try_parse_equality_phrase]),
+            *environment.formula_parsers,
+        ],
+        declaration_recipes=[
+            *(item for item in base_recipes
+              if not any(type(item) is type(existing) for existing in environment.declaration_recipes)),
+            *environment.declaration_recipes,
         ],
     )
 
@@ -1553,7 +1670,8 @@ def default_theory_environment() -> TheoryEnvironment:
     environment = TheoryEnvironment(
         line_elaborators=list(_base_line_elaborators()),
         rules=[pl.AlgebraRule()],
-        declaration_recipes=[TypedFunctionDeclarationRecipe()],
+        formula_parsers=[try_parse_equality_phrase],
+        declaration_recipes=[PropositionDeclarationRecipe(), TypedFunctionDeclarationRecipe()],
     )
     try:
         import SyLoPy.source.SetTheory as st
@@ -1823,7 +1941,10 @@ class _ElaborationContext:
             declarations = []
 
             if tag in ('premise', 'declare'):
-                parsed_declarations, remainder = parse_declaration_prefix(entry.formula_text)
+                parsed_declarations, remainder = parse_declaration_prefix(
+                    entry.formula_text,
+                    self.environment,
+                )
                 if parsed_declarations:
                     declarations = parsed_declarations
                     if remainder is None:
@@ -1917,7 +2038,9 @@ def parse_proof_text(
     titles; the :class:`~ProofLogic.TheoremRule` objects themselves go in the
     ``rules`` of the :class:`~ProofLogic.Proof` that checks the entries.
     """
-    surface = parse_surface_proof(text)
+    if environment is None:
+        environment = _cached_default_environment()
+    surface = parse_surface_proof(text, environment)
     entries = elaborate_proof(surface, environment, theorem_names)
     return entries, surface.raw_lines
 

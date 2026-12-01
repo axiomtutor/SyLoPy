@@ -26,7 +26,7 @@ _original_elaborate_compound_declaration = None
 _installed_parser = None
 
 
-def _parse_surface_declaration_statement(text, span):
+def _parse_surface_declaration_statement(text, span, environment=None):
     normalized = re.sub(
         r"\bsuch\s+that\s*(?!:)",
         "such that: ",
@@ -34,7 +34,7 @@ def _parse_surface_declaration_statement(text, span):
         count=1,
         flags=re.I,
     )
-    return _original_parse_surface_declaration_statement(normalized, span)
+    return _original_parse_surface_declaration_statement(normalized, span, environment)
 
 
 _NAME = r"[A-Za-z_][A-Za-z0-9_]*"

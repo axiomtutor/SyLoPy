@@ -598,7 +598,8 @@ list of formula words remains in `source/ProofParser.py` (say how you checked); 
 tests above pass; `./run_tests.sh` and `./run_tests.sh --suite extended` pass on Python
 3.12 and 3.13; the PR report is as for J36.
 
-Status: queued; the owner approved the direction on 2026-11-23; unblocked; not started.
+Status: implemented in the project worktree; the owner approved the direction on
+2026-11-23; unblocked; pending normal review and merge.
 
 ### J45 — Declaration phrases that give the name its kind ([#170](https://github.com/axiomtutor/SyLoPy/issues/170))
 
@@ -653,7 +654,8 @@ code and report mutants made and survivors.
 pass; `./run_tests.sh` and `./run_tests.sh --suite extended` pass on Python 3.12 and
 3.13; the PR report is as for J36.
 
-Status: queued; the owner agreed on 2026-11-23; unblocked; not started.
+Status: implemented in the project worktree; the owner agreed on 2026-11-23;
+unblocked; pending the repository's normal branch and review workflow.
 
 ### J46 — Declarations that state their facts: `nonempty`, `family of subsets`, plural `finite` ([#171](https://github.com/axiomtutor/SyLoPy/issues/171), [#181](https://github.com/axiomtutor/SyLoPy/issues/181))
 
@@ -721,8 +723,8 @@ open are reported and unchanged; the tests above pass; `./run_tests.sh` and
 `./run_tests.sh --suite extended` pass on Python 3.12 and 3.13; the PR report is as for
 J36.
 
-Status: queued; the owner confirmed `nonempty` and `family of subsets` on 2026-11-23;
-unblocked; not started.
+Status: implemented in the project worktree; the owner confirmed `nonempty` and
+`family of subsets` on 2026-11-23; unblocked; pending normal review and merge.
 
 ### Planned, not yet specified
 

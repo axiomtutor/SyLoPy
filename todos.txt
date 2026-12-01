@@ -86,9 +86,10 @@ commit.
   what statements and definitions mean, and merges. Claude owns the kernel and the
   soundness argument, designs, writes the jobs, reviews and re-checks by running code.
   ChatGPT implements the jobs and red-teams, through CI only, because it cannot run
-  code. No pull request is open. ChatGPT's queue, J36–J46 (`JOBS_FOR_CHATGPT.md`), is
-  unblocked and none of it has started; it moves when the owner starts a ChatGPT
-  session on a job. One ChatGPT branch holds work that never became a pull request:
+  code. Two Claude pull requests are open: #204 (ZFC standing suite) and #205 (`Use`
+  selecting theories). ChatGPT's queue, J36–J46 (`JOBS_FOR_CHATGPT.md`), is unblocked
+  and none of it has started; it moves when the owner starts a ChatGPT session on a
+  job. One ChatGPT branch holds work that never became a pull request:
   `chatgpt/j35-divisibility-basic-identities` (two commits of 2026-11-03, 89 commits
   behind master) has the two files J35 names, a fixture and a test, not reviewed and
   not run by Claude. J35 is deferred and the branch is left alone.
@@ -120,11 +121,14 @@ commit.
   read as "a declaration"). The premise line `A and B are equal.` (also `are not equal`,
   `different`, `distinct`) is read as the start of a declaration, not as `A = B`, as
   `A and B are disjoint.` was before #151. A parser fix by a rule, not by one more word in
-  a list: job J44.
+  a list: job J44. J44 is implemented in the project worktree and covered by formula-parser
+  and fixture tests; it awaits normal review and merge.
 - [Issue #170](https://github.com/axiomtutor/SyLoPy/issues/170): open finding; "Agreed"
   (owner, 2026-11-23). `Let P be a proposition.`, `a strict order on X` and `a bijection
   from A to B` declare the name as a plain object, so the first line that uses it as a
   statement, a relation or a function is refused at the use. Recipes are the fix: job J45.
+  J45 is implemented in the project worktree and covered by focused and fixture tests;
+  its result awaits normal review and merge.
 - [Issue #171](https://github.com/axiomtutor/SyLoPy/issues/171): open finding.
   Declarations that say something but state nothing: `a nonempty set`, `a family of
   subsets of A`, and the typed function `f: X -> Y` (whose `domain` and `codomain` no rule
@@ -133,11 +137,19 @@ commit.
   on how functions are represented, which the corpus's convention changes, and `a
   partition of A` and `a set of sets`, which the issue says are in the same state, were
   not part of the confirmation (question 7).
+  J46 is implemented in the project worktree for nonempty sets, families of subsets,
+  and plural finite/infinite/cardinality declarations. Typed functions, partitions,
+  and sets of sets remain unchanged.
 - [Issue #181](https://github.com/axiomtutor/SyLoPy/issues/181): open finding, filed on
   2026-11-23 while J46 was written. The plural declarations `Let A, B be finite sets.`,
   `infinite sets` and `finite sets of cardinality 3` state nothing, although the singular
   states `Finite(A)`. The same family as #171; it needs no owner decision and is part of
-  J46.
+  J46. J46 now states these facts for every name.
+- [Issue #185](https://github.com/axiomtutor/SyLoPy/issues/185): open, low-priority
+  parser finding. In the finite-set and bijection phrases, function words such as
+  `there`, `it`, and `some` are currently accepted as the object's name. The rejection
+  must be fixed by parser or recipe behavior, or the supported existential reading must
+  replace it; this is an owner decision, not a kernel change.
 
 #169 to #171 were filed on 2026-11-08 for the parser and recipes, which is ChatGPT's
 maintenance area. Their reproductions were run again on 2026-11-22 against master

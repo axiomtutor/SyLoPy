@@ -1,0 +1,45 @@
+(* Declaration phrases for propositional names. *)
+
+# 1: A proposition is a zero-arity predicate
+## Proof that
+### if P is a proposition.
+### then P or not P.
+
+1. Let P be a proposition. (Declaration)
+2. P. (Premise)
+3. P or not P. (Disjunction Introduction from 2)
+
+# 2: Statements are zero-arity predicates
+## Proof that
+### if P is a statement.
+### then P or not P.
+
+1. Let P be a statement. (Declaration)
+2. P. (Premise)
+3. P or not P. (Disjunction Introduction from 2)
+
+# 3: Propositional variables are zero-arity predicates
+## Proof that
+### if P is a propositional variable.
+### then P or not P.
+
+1. Let P be a propositional variable. (Declaration)
+2. P. (Premise)
+3. P or not P. (Disjunction Introduction from 2)
+
+# 4: Plural proposition declarations
+## Proof that
+### if P and Q are propositions.
+### then P or Q.
+
+1. Let P, Q be propositions. (Declaration)
+2. P. (Premise)
+3. P or Q. (Disjunction Introduction from 2)
+
+# 5: Invalid: a proposition is not a unary predicate
+## Invalid: applying a propositional name to a term
+### if P is a proposition.
+### then P(a) is not valid.
+
+1. Let P be a proposition. (Declaration)
+2. P(a). (Premise)

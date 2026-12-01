@@ -2871,6 +2871,132 @@ class SymbolicSetPropertyDeclarationRecipe:
 SYMBOLIC_SET_PROPERTY_DECLARATION_RECIPE = SymbolicSetPropertyDeclarationRecipe()
 
 
+class NonemptySetDeclarationRecipe:
+    """Lower nonempty-set declarations to an existential member claim."""
+
+    name = "nonempty set"
+
+    def try_match(self, clauses, index):
+        if index >= len(clauses):
+            return None
+        clause = clauses[index]
+        descriptor = re.sub(r"\s+", " ", clause.normalized_descriptor).strip().lower()
+        descriptor = re.sub(r"^(?:a|an|the)\s+", "", descriptor)
+        if descriptor not in {"nonempty set", "nonempty sets"}:
+            return None
+
+        declarations = [
+            pl.Declaration(
+                name=name,
+                kind=pl.DeclarationKind.OBJECT,
+                type_name="set",
+                metadata=(("nonempty", True),),
+            )
+            for name in clause.names
+        ]
+        formulas = []
+        for name in clause.names:
+            set_term = tl.ConstantTerm(name, name)
+            used_names = fl.term_names(set_term) | {
+                previous_name
+                for previous in clauses[:index]
+                for previous_name in getattr(previous, "names", ())
+            }
+            witness_name = _fresh_generated_variable_name(
+                used_names,
+                "__nonempty_witness",
+                _ELEMENT_NAME_CANDIDATES,
+            )
+            witness = tl.VariableTerm(witness_name)
+            formulas.append(fl.Exists(witness_name, membership_formula(witness, set_term)))
+        return (1, declarations, formulas, [])
+
+
+NONEMPTY_SET_DECLARATION_RECIPE = NonemptySetDeclarationRecipe()
+
+
+class FamilyOfSubsetsDeclarationRecipe:
+    """Lower a family-of-subsets declaration to a subset claim for its members."""
+
+    name = "family of subsets"
+
+    def try_match(self, clauses, index):
+        if index >= len(clauses):
+            return None
+        clause = clauses[index]
+        descriptor = re.sub(r"\s+", " ", clause.descriptor).strip()
+        descriptor = re.sub(r"^(?:a|an|the)\s+", "", descriptor, flags=re.I)
+        match = re.fullmatch(
+            r"family\s+of\s+subsets\s+of\s+([A-Za-z_][A-Za-z0-9_]*)",
+            descriptor,
+            flags=re.I,
+        )
+        if match is None:
+            return None
+
+        carrier = match.group(1)
+        previous_names = {
+            name
+            for previous in clauses[:index]
+            for name in getattr(previous, "names", ())
+        }
+        is_declared = getattr(clause, "is_declared", None)
+        if carrier not in previous_names and not (
+            is_declared is not None and is_declared(carrier)
+        ):
+            return None
+
+        declarations = [
+            pl.Declaration(
+                name=name,
+                kind=pl.DeclarationKind.OBJECT,
+                type_name="family of subsets",
+                metadata=(("carrier", carrier),),
+            )
+            for name in clause.names
+        ]
+        formulas = []
+        for name in clause.names:
+            family = tl.ConstantTerm(name, name)
+            base_names = fl.term_names(family) | {carrier}
+            member_name = "S"
+            if member_name in base_names:
+                member_name = _fresh_generated_variable_name(
+                    base_names,
+                    "__family_member",
+                    _ELEMENT_NAME_CANDIDATES,
+                )
+            member = tl.VariableTerm(member_name)
+            subset_name = "u"
+            if subset_name in base_names or subset_name == member_name:
+                subset_name = _fresh_generated_variable_name(
+                    base_names | {member_name},
+                    "__family_element",
+                    _ELEMENT_NAME_CANDIDATES,
+                )
+            subset_member = tl.VariableTerm(subset_name)
+            formulas.append(fl.ForAll(
+                member_name,
+                fl.Implies(
+                    membership_formula(member, family),
+                    fl.ForAll(
+                        subset_name,
+                        fl.Implies(
+                            membership_formula(subset_member, member),
+                            membership_formula(
+                                subset_member,
+                                tl.ConstantTerm(carrier, carrier),
+                            ),
+                        ),
+                    ),
+                ),
+            ))
+        return (1, declarations, formulas, [])
+
+
+FAMILY_OF_SUBSETS_DECLARATION_RECIPE = FamilyOfSubsetsDeclarationRecipe()
+
+
 class FiniteInfiniteSetDeclarationRecipe:
     """Lower finite/infinite set declarations to ordinary set properties."""
 
@@ -2883,7 +3009,8 @@ class FiniteInfiniteSetDeclarationRecipe:
         descriptor = re.sub(r"\s+", " ", clause.normalized_descriptor).strip().lower()
         descriptor = re.sub(r"^(?:a|an|the)\s+", "", descriptor)
         cardinality_match = re.fullmatch(
-            r"(?:finite\s+set|set)\s+(?:of\s+cardinality|with)\s+(\d+)(?:\s+elements?)?",
+            r"(?:finite\s+(?:set|sets)|set|sets)\s+"
+            r"(?:of\s+cardinality|with)\s+(\d+)(?:\s+elements?)?",
             descriptor,
         )
         if cardinality_match:
@@ -2903,13 +3030,9 @@ class FiniteInfiniteSetDeclarationRecipe:
                 formulas.append(fl.AtomicFormula("Finite", [set_term]))
                 formulas.append(fl.AtomicFormula("Cardinality", [set_term, _cardinality_term(number)]))
             return (1, declarations, formulas, [])
-        if descriptor == "finite set":
+        if descriptor in {"finite set", "finite sets", "finite"}:
             predicate = "Finite"
-        elif descriptor == "infinite set":
-            predicate = "Infinite"
-        elif descriptor == "finite":
-            predicate = "Finite"
-        elif descriptor == "infinite":
+        elif descriptor in {"infinite set", "infinite sets", "infinite"}:
             predicate = "Infinite"
         else:
             return None
@@ -2945,15 +3068,32 @@ class BijectionDeclarationRecipe:
         if index >= len(clauses):
             return None
         clause = clauses[index]
-        if clause.domain is None or clause.codomain is None:
-            return None
         descriptor = re.sub(r"\s+", " ", clause.normalized_descriptor).strip().lower()
         descriptor = re.sub(r"^(?:a|an|the)\s+", "", descriptor)
-        if descriptor != "bijection" and not descriptor.startswith("bijective"):
+
+        domain = clause.domain
+        codomain = clause.codomain
+        if domain is None or codomain is None:
+            surface_descriptor = re.sub(
+                r"\s+", " ", clause.descriptor
+            ).strip()
+            surface_descriptor = re.sub(
+                r"^(?:a|an|the)\s+", "", surface_descriptor, flags=re.I
+            )
+            bare_match = re.fullmatch(
+                r"bijection\s+from\s+([A-Za-z_][A-Za-z0-9_]*)"
+                r"\s+to\s+([A-Za-z_][A-Za-z0-9_]*)",
+                surface_descriptor,
+                flags=re.I,
+            )
+            if bare_match is None:
+                return None
+            domain, codomain = bare_match.groups()
+        elif descriptor != "bijection" and not descriptor.startswith("bijective"):
             return None
 
         is_declared = getattr(clause, "is_declared", None)
-        for set_name in (clause.domain, clause.codomain):
+        for set_name in (domain, codomain):
             previous_names = {
                 name
                 for previous in clauses[:index]
@@ -2971,8 +3111,8 @@ class BijectionDeclarationRecipe:
                 arity=1,
                 type_name="bijection",
                 metadata=(
-                    ("domain", clause.domain),
-                    ("codomain", clause.codomain),
+                    ("domain", domain),
+                    ("codomain", codomain),
                     ("bijection", True),
                 ),
             )
@@ -2983,8 +3123,8 @@ class BijectionDeclarationRecipe:
                 "Bijection",
                 [
                     tl.ConstantTerm(name, name),
-                    tl.ConstantTerm(clause.domain, clause.domain),
-                    tl.ConstantTerm(clause.codomain, clause.codomain),
+                    tl.ConstantTerm(domain, domain),
+                    tl.ConstantTerm(codomain, codomain),
                 ],
             )
             for name in clause.names
@@ -3402,6 +3542,8 @@ SET_THEORY_ENVIRONMENT = TheoryEnvironment(
     formula_parsers=[try_parse_set_expression],
     line_elaborators=[elaborate_subset_proof, elaborate_pairing_witness],
     declaration_recipes=[
+        NONEMPTY_SET_DECLARATION_RECIPE,
+        FAMILY_OF_SUBSETS_DECLARATION_RECIPE,
         BIJECTION_DECLARATION_RECIPE,
         FINITE_INFINITE_SET_DECLARATION_RECIPE,
         SYMBOLIC_SET_PROPERTY_DECLARATION_RECIPE,
