@@ -233,7 +233,10 @@ Current maintenance priorities:
   labels, assumptions, and arbitrary/fresh bindings.
 - `source/ProofJustification.py` — parses proof-line justifications (e.g.
   "Modus Ponens from 2, 3") into rule citations.
-- `source/SetTheory.py`, `source/NatThry.py`, `source/NumberTheory.py`,
+- `source/ZFC.py` (the axioms of set theory, in `In` and `=` alone),
+  `source/NaiveSetTheory.py` (sets by their defining properties, built on ZFC),
+  `source/SetTheory.py` (the two together, which the other theories extend),
+  `source/NatThry.py`, `source/NumberTheory.py`,
   `source/OrderTheory.py` (the order on the integers),
   `source/DiscreteMath.py` (rules in `DiscreteMathCore.py`), plus
   `TermLogic.py` / `FormulaLogic.py` for terms and formulas —

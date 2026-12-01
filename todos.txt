@@ -243,7 +243,7 @@ each question.
    under the definition's own header, or as a `# Theorem N.` before it that the definition
    cites, as on paper. Recommendation: the theorem first, then the definition citing it.
 3. **Do the corpus's axiom entries define the axioms, or document them?** The base today is
-   the named rules of `source/SetTheory.py`; the entries of `Chapter1_Axioms.txt` are in the
+   the named rules of `source/ZFC.py`; the entries of `Chapter1_Axioms.txt` are in the
    owner's notation and nothing reads them. Recommendation: keep the rules as the base, and
    have a test compare each corpus axiom, once the checker can read it, with the sentence
    its rule accepts, so that the two cannot drift.
@@ -325,6 +325,24 @@ definitions of union, intersection and power set. Regression references:
 `test_set_phrase_parsing.py`, `test_set_enumeration_syntax.py`,
 `test_definitions.py`, `test_set_operation_definitions.py`.
 
+- **Set theory is two layers** (owner, 2026-11-27). `source/ZFC.py` is the axioms, in
+  the language of `In` and `=` alone; `source/NaiveSetTheory.py` is sets by their defining
+  properties, built on it (set syntax, `Set property`, the set operations as
+  definitions, finiteness), and is meant to be the large one; `source/SetTheory.py` only
+  re-exports both and names the combination `SET_THEORY_ENVIRONMENT`. The first step moved
+  code without changing it (every moved statement has the same syntax tree; the suites
+  are unchanged). `test_set_theory_layers.py` keeps ZFC to the logic backend, `In`, and
+  no syntax, and holds every axiom sentence to the vocabulary `In` and `=`. Infinity was
+  the one axiom that named a naive-layer constant (`EmptySet`); it is now the exact
+  sentence "some set has a member with no members, and has y union {y} as a member
+  whenever it has y", and a proof gets `In(EmptySet, X)` from it with Extensionality and
+  `Set property` (proof 18 of `tests/testSetTheory/zfc_axioms_exact.txt`). Not done yet,
+  in this order: (1) `EmptySet` is still a declared constant, and should be a definition
+  with evidence; (2) `Use` only validates its directive: let it choose ZFC alone or the
+  naive layer; (3) tests and theories still import through `SetTheory`: point them at the
+  module that defines each name, then drop the re-exports; (4) `Infinite` is declared
+  with no definition, so nothing connects it to Infinity and "there is an infinite set"
+  cannot be proved yet: that waits for a definition of `Infinite`.
 - **Axioms are cited by name only** (owner, 2026-10-30). Restating Pairing, Union,
   Power Set or Infinity with `(Axiom)` is refused, with the name to cite. This
   needed a kernel change: an empty axiom list meant "any formula may be an
