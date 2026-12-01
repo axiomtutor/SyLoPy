@@ -1,0 +1,444 @@
+# 1: Intersection is commutative
+## Proof that
+### then A intersection B = B intersection A.
+
+1. Let A, B be any set. (Declaration)
+2. forall u, (In(u, Intersection(A, B)) iff (In(u, A) and In(u, B))). (Definition of intersection)
+3. forall u, (In(u, Intersection(B, A)) iff (In(u, B) and In(u, A))). (Definition of intersection)
+4. A intersection B is a subset of B intersection A. (Subset proof below)
+ 4.1. Let x in A intersection B. (Assumption for subset proof)
+ 4.2. In(x, A) and In(x, B). (Set property from 2, 4.1)
+ 4.3. In(x, A). (Conjunction Elimination from 4.2)
+ 4.4. In(x, B). (Conjunction Elimination from 4.2)
+ 4.5. In(x, B) and In(x, A). (Conjunction Introduction from 4.4, 4.3)
+ 4.6. In(x, B intersection A). (Set property from 3, 4.5)
+5. B intersection A is a subset of A intersection B. (Subset proof below)
+ 5.1. Let x in B intersection A. (Assumption for subset proof)
+ 5.2. In(x, B) and In(x, A). (Set property from 3, 5.1)
+ 5.3. In(x, B). (Conjunction Elimination from 5.2)
+ 5.4. In(x, A). (Conjunction Elimination from 5.2)
+ 5.5. In(x, A) and In(x, B). (Conjunction Introduction from 5.4, 5.3)
+ 5.6. In(x, A intersection B). (Set property from 2, 5.5)
+6. A intersection B = B intersection A. (Set Equality from 4, 5)
+
+# 2: Union is associative
+## Proof that
+### then A union (B union C) = (A union B) union C.
+
+1. Let A, B, C be any set. (Declaration)
+2. forall u, (In(u, Union(A, Union(B, C))) iff (In(u, A) or In(u, Union(B, C)))). (Definition of union)
+3. forall u, (In(u, Union(B, C)) iff (In(u, B) or In(u, C))). (Definition of union)
+4. forall u, (In(u, Union(Union(A, B), C)) iff (In(u, Union(A, B)) or In(u, C))). (Definition of union)
+5. forall u, (In(u, Union(A, B)) iff (In(u, A) or In(u, B))). (Definition of union)
+6. A union (B union C) is a subset of (A union B) union C. (Subset proof below)
+ 6.1. Let x in A union (B union C). (Assumption for subset proof)
+ 6.2. In(x, A) or In(x, Union(B, C)). (Set property from 2, 6.1)
+ 6.3. In(x, Union(Union(A, B), C)). (Proof by Cases from 6.2, subproofs below)
+ begin subproof
+  6.3.1.case1. In(x, A). (Case)
+  6.3.2.case1. In(x, Union(A, B)). (Set property from 5, 6.3.1.case1)
+  6.3.3.case1. In(x, Union(Union(A, B), C)). (Set property from 4, 6.3.2.case1)
+ end subproof
+ begin subproof
+  6.3.1.case2. In(x, Union(B, C)). (Case)
+  6.3.2.case2. In(x, B) or In(x, C). (Set property from 3, 6.3.1.case2)
+  6.3.3.case2. In(x, Union(Union(A, B), C)). (Proof by Cases from 6.3.2.case2, subproofs below)
+  begin subproof
+   6.3.3.1.case1. In(x, B). (Case)
+   6.3.3.2.case1. In(x, Union(A, B)). (Set property from 5, 6.3.3.1.case1)
+   6.3.3.3.case1. In(x, Union(Union(A, B), C)). (Set property from 4, 6.3.3.2.case1)
+  end subproof
+  begin subproof
+   6.3.3.1.case2. In(x, C). (Case)
+   6.3.3.2.case2. In(x, Union(Union(A, B), C)). (Set property from 4, 6.3.3.1.case2)
+  end subproof
+ end subproof
+7. (A union B) union C is a subset of A union (B union C). (Subset proof below)
+ 7.1. Let x in (A union B) union C. (Assumption for subset proof)
+ 7.2. In(x, Union(A, B)) or In(x, C). (Set property from 4, 7.1)
+ 7.3. In(x, Union(A, Union(B, C))). (Proof by Cases from 7.2, subproofs below)
+ begin subproof
+  7.3.1.case1. In(x, Union(A, B)). (Case)
+  7.3.2.case1. In(x, A) or In(x, B). (Set property from 5, 7.3.1.case1)
+  7.3.3.case1. In(x, Union(A, Union(B, C))). (Proof by Cases from 7.3.2.case1, subproofs below)
+  begin subproof
+   7.3.3.1.case1. In(x, A). (Case)
+   7.3.3.2.case1. In(x, Union(A, Union(B, C))). (Set property from 2, 7.3.3.1.case1)
+  end subproof
+  begin subproof
+   7.3.3.1.case2. In(x, B). (Case)
+   7.3.3.2.case2. In(x, Union(B, C)). (Set property from 3, 7.3.3.1.case2)
+   7.3.3.3.case2. In(x, Union(A, Union(B, C))). (Set property from 2, 7.3.3.2.case2)
+  end subproof
+ end subproof
+ begin subproof
+  7.3.1.case2. In(x, C). (Case)
+  7.3.2.case2. In(x, Union(B, C)). (Set property from 3, 7.3.1.case2)
+  7.3.3.case2. In(x, Union(A, Union(B, C))). (Set property from 2, 7.3.2.case2)
+ end subproof
+8. A union (B union C) = (A union B) union C. (Set Equality from 6, 7)
+
+# 3: Intersection is associative
+## Proof that
+### then A intersection (B intersection C) = (A intersection B) intersection C.
+
+1. Let A, B, C be any set. (Declaration)
+2. forall u, (In(u, Intersection(A, Intersection(B, C))) iff (In(u, A) and In(u, Intersection(B, C)))). (Definition of intersection)
+3. forall u, (In(u, Intersection(B, C)) iff (In(u, B) and In(u, C))). (Definition of intersection)
+4. forall u, (In(u, Intersection(Intersection(A, B), C)) iff (In(u, Intersection(A, B)) and In(u, C))). (Definition of intersection)
+5. forall u, (In(u, Intersection(A, B)) iff (In(u, A) and In(u, B))). (Definition of intersection)
+6. A intersection (B intersection C) is a subset of (A intersection B) intersection C. (Subset proof below)
+ 6.1. Let x in A intersection (B intersection C). (Assumption for subset proof)
+ 6.2. In(x, A) and In(x, Intersection(B, C)). (Set property from 2, 6.1)
+ 6.3. In(x, A). (Conjunction Elimination from 6.2)
+ 6.4. In(x, Intersection(B, C)). (Conjunction Elimination from 6.2)
+ 6.5. In(x, B) and In(x, C). (Set property from 3, 6.4)
+ 6.6. In(x, B). (Conjunction Elimination from 6.5)
+ 6.7. In(x, C). (Conjunction Elimination from 6.5)
+ 6.8. In(x, A) and In(x, B). (Conjunction Introduction from 6.3, 6.6)
+ 6.9. In(x, Intersection(A, B)). (Set property from 5, 6.8)
+ 6.10. In(x, Intersection(A, B)) and In(x, C). (Conjunction Introduction from 6.9, 6.7)
+ 6.11. In(x, Intersection(Intersection(A, B), C)). (Set property from 4, 6.10)
+7. (A intersection B) intersection C is a subset of A intersection (B intersection C). (Subset proof below)
+ 7.1. Let x in (A intersection B) intersection C. (Assumption for subset proof)
+ 7.2. In(x, Intersection(A, B)) and In(x, C). (Set property from 4, 7.1)
+ 7.3. In(x, Intersection(A, B)). (Conjunction Elimination from 7.2)
+ 7.4. In(x, C). (Conjunction Elimination from 7.2)
+ 7.5. In(x, A) and In(x, B). (Set property from 5, 7.3)
+ 7.6. In(x, A). (Conjunction Elimination from 7.5)
+ 7.7. In(x, B). (Conjunction Elimination from 7.5)
+ 7.8. In(x, B) and In(x, C). (Conjunction Introduction from 7.7, 7.4)
+ 7.9. In(x, Intersection(B, C)). (Set property from 3, 7.8)
+ 7.10. In(x, A) and In(x, Intersection(B, C)). (Conjunction Introduction from 7.6, 7.9)
+ 7.11. In(x, Intersection(A, Intersection(B, C))). (Set property from 2, 7.10)
+8. A intersection (B intersection C) = (A intersection B) intersection C. (Set Equality from 6, 7)
+
+# 4: Union is idempotent
+## Proof that
+### then A union A = A.
+
+1. Let A be any set. (Declaration)
+2. forall u, (In(u, Union(A, A)) iff (In(u, A) or In(u, A))). (Definition of union)
+3. A union A is a subset of A. (Subset proof below)
+ 3.1. Let x in A union A. (Assumption for subset proof)
+ 3.2. In(x, A) or In(x, A). (Set property from 2, 3.1)
+ 3.3. In(x, A). (Proof by Cases from 3.2, subproofs below)
+ begin subproof
+  3.3.1.case1. In(x, A). (Case)
+ end subproof
+ begin subproof
+  3.3.1.case2. In(x, A). (Case)
+ end subproof
+4. A is a subset of A union A. (Subset proof below)
+ 4.1. Let x in A. (Assumption for subset proof)
+ 4.2. In(x, A) or In(x, A). (Disjunction Introduction from 4.1)
+ 4.3. In(x, A union A). (Set property from 2, 4.2)
+5. A union A = A. (Set Equality from 3, 4)
+
+# 5: Intersection is idempotent
+## Proof that
+### then A intersection A = A.
+
+1. Let A be any set. (Declaration)
+2. forall u, (In(u, Intersection(A, A)) iff (In(u, A) and In(u, A))). (Definition of intersection)
+3. A intersection A is a subset of A. (Subset proof below)
+ 3.1. Let x in A intersection A. (Assumption for subset proof)
+ 3.2. In(x, A) and In(x, A). (Set property from 2, 3.1)
+ 3.3. In(x, A). (Conjunction Elimination from 3.2)
+4. A is a subset of A intersection A. (Subset proof below)
+ 4.1. Let x in A. (Assumption for subset proof)
+ 4.2. In(x, A) and In(x, A). (Conjunction Introduction from 4.1, 4.1)
+ 4.3. In(x, A intersection A). (Set property from 2, 4.2)
+5. A intersection A = A. (Set Equality from 3, 4)
+
+# 6: Union with the empty set is the original set
+## Proof that
+### then A union EmptySet = A.
+
+1. Let A be any set. (Declaration)
+2. forall u, (In(u, Union(A, EmptySet)) iff (In(u, A) or In(u, EmptySet))). (Definition of union)
+3. A union EmptySet is a subset of A. (Subset proof below)
+ 3.1. Let x in A union EmptySet. (Assumption for subset proof)
+ 3.2. In(x, A) or In(x, EmptySet). (Set property from 2, 3.1)
+ 3.3. not In(x, EmptySet). (Set property)
+ 3.4. In(x, A). (Disjunctive Syllogism from 3.2, 3.3)
+4. A is a subset of A union EmptySet. (Subset proof below)
+ 4.1. Let x in A. (Assumption for subset proof)
+ 4.2. In(x, A) or In(x, EmptySet). (Disjunction Introduction from 4.1)
+ 4.3. In(x, A union EmptySet). (Set property from 2, 4.2)
+5. A union EmptySet = A. (Set Equality from 3, 4)
+
+# 7: The intersection with the empty set is empty
+## Proof that
+### then A intersection EmptySet = EmptySet.
+
+1. Let A be any set. (Declaration)
+2. forall u, (In(u, Intersection(A, EmptySet)) iff (In(u, A) and In(u, EmptySet))). (Definition of intersection)
+3. A intersection EmptySet is a subset of EmptySet. (Subset proof below)
+ 3.1. Let x in A intersection EmptySet. (Assumption for subset proof)
+ 3.2. In(x, A) and In(x, EmptySet). (Set property from 2, 3.1)
+ 3.3. In(x, EmptySet). (Conjunction Elimination from 3.2)
+4. EmptySet is a subset of A intersection EmptySet. (Subset proof below)
+ 4.1. Let x in EmptySet. (Assumption for subset proof)
+ 4.2. not In(x, EmptySet). (Set property)
+ 4.3. In(x, A intersection EmptySet). (Explosion from 4.1, 4.2)
+5. A intersection EmptySet = EmptySet. (Set Equality from 3, 4)
+
+# 8: Intersection distributes over union
+## Proof that
+### then A intersection (B union C) = (A intersection B) union (A intersection C).
+
+1. Let A, B, C be any set. (Declaration)
+2. forall u, (In(u, Intersection(A, Union(B, C))) iff (In(u, A) and In(u, Union(B, C)))). (Definition of intersection)
+3. forall u, (In(u, Union(B, C)) iff (In(u, B) or In(u, C))). (Definition of union)
+4. forall u, (In(u, Union(Intersection(A, B), Intersection(A, C))) iff (In(u, Intersection(A, B)) or In(u, Intersection(A, C)))). (Definition of union)
+5. forall u, (In(u, Intersection(A, B)) iff (In(u, A) and In(u, B))). (Definition of intersection)
+6. forall u, (In(u, Intersection(A, C)) iff (In(u, A) and In(u, C))). (Definition of intersection)
+7. A intersection (B union C) is a subset of (A intersection B) union (A intersection C). (Subset proof below)
+ 7.1. Let x in A intersection (B union C). (Assumption for subset proof)
+ 7.2. In(x, A) and In(x, Union(B, C)). (Set property from 2, 7.1)
+ 7.3. In(x, A). (Conjunction Elimination from 7.2)
+ 7.4. In(x, Union(B, C)). (Conjunction Elimination from 7.2)
+ 7.5. In(x, B) or In(x, C). (Set property from 3, 7.4)
+ 7.6. In(x, Union(Intersection(A, B), Intersection(A, C))). (Proof by Cases from 7.5, subproofs below)
+ begin subproof
+  7.6.1.case1. In(x, B). (Case)
+  7.6.2.case1. In(x, A) and In(x, B). (Conjunction Introduction from 7.3, 7.6.1.case1)
+  7.6.3.case1. In(x, Intersection(A, B)). (Set property from 5, 7.6.2.case1)
+  7.6.4.case1. In(x, Intersection(A, B)) or In(x, Intersection(A, C)). (Disjunction Introduction from 7.6.3.case1)
+  7.6.5.case1. In(x, Union(Intersection(A, B), Intersection(A, C))). (Set property from 4, 7.6.4.case1)
+ end subproof
+ begin subproof
+  7.6.1.case2. In(x, C). (Case)
+  7.6.2.case2. In(x, A) and In(x, C). (Conjunction Introduction from 7.3, 7.6.1.case2)
+  7.6.3.case2. In(x, Intersection(A, C)). (Set property from 6, 7.6.2.case2)
+  7.6.4.case2. In(x, Intersection(A, B)) or In(x, Intersection(A, C)). (Disjunction Introduction from 7.6.3.case2)
+  7.6.5.case2. In(x, Union(Intersection(A, B), Intersection(A, C))). (Set property from 4, 7.6.4.case2)
+ end subproof
+8. (A intersection B) union (A intersection C) is a subset of A intersection (B union C). (Subset proof below)
+ 8.1. Let x in (A intersection B) union (A intersection C). (Assumption for subset proof)
+ 8.2. In(x, Intersection(A, B)) or In(x, Intersection(A, C)). (Set property from 4, 8.1)
+ 8.3. In(x, A) and In(x, Union(B, C)). (Proof by Cases from 8.2, subproofs below)
+ begin subproof
+  8.3.1.case1. In(x, Intersection(A, B)). (Case)
+  8.3.2.case1. In(x, A) and In(x, B). (Set property from 5, 8.3.1.case1)
+  8.3.3.case1. In(x, A). (Conjunction Elimination from 8.3.2.case1)
+  8.3.4.case1. In(x, B). (Conjunction Elimination from 8.3.2.case1)
+  8.3.5.case1. In(x, B) or In(x, C). (Disjunction Introduction from 8.3.4.case1)
+  8.3.6.case1. In(x, Union(B, C)). (Set property from 3, 8.3.5.case1)
+  8.3.7.case1. In(x, A) and In(x, Union(B, C)). (Conjunction Introduction from 8.3.3.case1, 8.3.6.case1)
+ end subproof
+ begin subproof
+  8.3.1.case2. In(x, Intersection(A, C)). (Case)
+  8.3.2.case2. In(x, A) and In(x, C). (Set property from 6, 8.3.1.case2)
+  8.3.3.case2. In(x, A). (Conjunction Elimination from 8.3.2.case2)
+  8.3.4.case2. In(x, C). (Conjunction Elimination from 8.3.2.case2)
+  8.3.5.case2. In(x, B) or In(x, C). (Disjunction Introduction from 8.3.4.case2)
+  8.3.6.case2. In(x, Union(B, C)). (Set property from 3, 8.3.5.case2)
+  8.3.7.case2. In(x, A) and In(x, Union(B, C)). (Conjunction Introduction from 8.3.3.case2, 8.3.6.case2)
+ end subproof
+ 8.4. In(x, Intersection(A, Union(B, C))). (Set property from 2, 8.3)
+9. A intersection (B union C) = (A intersection B) union (A intersection C). (Set Equality from 7, 8)
+
+# 9: Union distributes over intersection
+## Proof that
+### then A union (B intersection C) = (A union B) intersection (A union C).
+
+1. Let A, B, C be any set. (Declaration)
+2. forall u, (In(u, Union(A, Intersection(B, C))) iff (In(u, A) or In(u, Intersection(B, C)))). (Definition of union)
+3. forall u, (In(u, Intersection(B, C)) iff (In(u, B) and In(u, C))). (Definition of intersection)
+4. forall u, (In(u, Intersection(Union(A, B), Union(A, C))) iff (In(u, Union(A, B)) and In(u, Union(A, C)))). (Definition of intersection)
+5. forall u, (In(u, Union(A, B)) iff (In(u, A) or In(u, B))). (Definition of union)
+6. forall u, (In(u, Union(A, C)) iff (In(u, A) or In(u, C))). (Definition of union)
+7. A union (B intersection C) is a subset of (A union B) intersection (A union C). (Subset proof below)
+ 7.1. Let x in A union (B intersection C). (Assumption for subset proof)
+ 7.2. In(x, A) or In(x, Intersection(B, C)). (Set property from 2, 7.1)
+ 7.3. In(x, Union(A, B)) and In(x, Union(A, C)). (Proof by Cases from 7.2, subproofs below)
+ begin subproof
+  7.3.1.case1. In(x, A). (Case)
+  7.3.2.case1. In(x, A) or In(x, B). (Disjunction Introduction from 7.3.1.case1)
+  7.3.3.case1. In(x, Union(A, B)). (Set property from 5, 7.3.2.case1)
+  7.3.4.case1. In(x, A) or In(x, C). (Disjunction Introduction from 7.3.1.case1)
+  7.3.5.case1. In(x, Union(A, C)). (Set property from 6, 7.3.4.case1)
+  7.3.6.case1. In(x, Union(A, B)) and In(x, Union(A, C)). (Conjunction Introduction from 7.3.3.case1, 7.3.5.case1)
+ end subproof
+ begin subproof
+  7.3.1.case2. In(x, Intersection(B, C)). (Case)
+  7.3.2.case2. In(x, B) and In(x, C). (Set property from 3, 7.3.1.case2)
+  7.3.3.case2. In(x, B). (Conjunction Elimination from 7.3.2.case2)
+  7.3.4.case2. In(x, C). (Conjunction Elimination from 7.3.2.case2)
+  7.3.5.case2. In(x, A) or In(x, B). (Disjunction Introduction from 7.3.3.case2)
+  7.3.6.case2. In(x, Union(A, B)). (Set property from 5, 7.3.5.case2)
+  7.3.7.case2. In(x, A) or In(x, C). (Disjunction Introduction from 7.3.4.case2)
+  7.3.8.case2. In(x, Union(A, C)). (Set property from 6, 7.3.7.case2)
+  7.3.9.case2. In(x, Union(A, B)) and In(x, Union(A, C)). (Conjunction Introduction from 7.3.6.case2, 7.3.8.case2)
+ end subproof
+ 7.4. In(x, Intersection(Union(A, B), Union(A, C))). (Set property from 4, 7.3)
+8. (A union B) intersection (A union C) is a subset of A union (B intersection C). (Subset proof below)
+ 8.1. Let x in (A union B) intersection (A union C). (Assumption for subset proof)
+ 8.2. In(x, Union(A, B)) and In(x, Union(A, C)). (Set property from 4, 8.1)
+ 8.3. In(x, Union(A, B)). (Conjunction Elimination from 8.2)
+ 8.4. In(x, Union(A, C)). (Conjunction Elimination from 8.2)
+ 8.5. In(x, A) or In(x, B). (Set property from 5, 8.3)
+ 8.6. In(x, A) or In(x, Intersection(B, C)). (Proof by Cases from 8.5, subproofs below)
+ begin subproof
+  8.6.1.case1. In(x, A). (Case)
+  8.6.2.case1. In(x, A) or In(x, Intersection(B, C)). (Disjunction Introduction from 8.6.1.case1)
+ end subproof
+ begin subproof
+  8.6.1.case2. In(x, B). (Case)
+  8.6.2.case2. In(x, A) or In(x, C). (Set property from 6, 8.4)
+  8.6.3.case2. In(x, A) or In(x, Intersection(B, C)). (Proof by Cases from 8.6.2.case2, subproofs below)
+  begin subproof
+   8.6.3.1.case1. In(x, A). (Case)
+   8.6.3.2.case1. In(x, A) or In(x, Intersection(B, C)). (Disjunction Introduction from 8.6.3.1.case1)
+  end subproof
+  begin subproof
+   8.6.3.1.case2. In(x, C). (Case)
+   8.6.3.2.case2. In(x, B) and In(x, C). (Conjunction Introduction from 8.6.1.case2, 8.6.3.1.case2)
+   8.6.3.3.case2. In(x, Intersection(B, C)). (Set property from 3, 8.6.3.2.case2)
+   8.6.3.4.case2. In(x, A) or In(x, Intersection(B, C)). (Disjunction Introduction from 8.6.3.3.case2)
+  end subproof
+ end subproof
+ 8.7. In(x, Union(A, Intersection(B, C))). (Set property from 2, 8.6)
+9. A union (B intersection C) = (A union B) intersection (A union C). (Set Equality from 7, 8)
+
+# 10: Union absorption
+## Proof that
+### then A union (A intersection B) = A.
+
+1. Let A, B be any set. (Declaration)
+2. forall u, (In(u, Union(A, Intersection(A, B))) iff (In(u, A) or In(u, Intersection(A, B)))). (Definition of union)
+3. forall u, (In(u, Intersection(A, B)) iff (In(u, A) and In(u, B))). (Definition of intersection)
+4. A union (A intersection B) is a subset of A. (Subset proof below)
+ 4.1. Let x in A union (A intersection B). (Assumption for subset proof)
+ 4.2. In(x, A) or In(x, Intersection(A, B)). (Set property from 2, 4.1)
+ 4.3. In(x, A). (Proof by Cases from 4.2, subproofs below)
+ begin subproof
+  4.3.1.case1. In(x, A). (Case)
+ end subproof
+ begin subproof
+  4.3.1.case2. In(x, Intersection(A, B)). (Case)
+  4.3.2.case2. In(x, A) and In(x, B). (Set property from 3, 4.3.1.case2)
+  4.3.3.case2. In(x, A). (Conjunction Elimination from 4.3.2.case2)
+ end subproof
+5. A is a subset of A union (A intersection B). (Subset proof below)
+ 5.1. Let x in A. (Assumption for subset proof)
+ 5.2. In(x, A) or In(x, Intersection(A, B)). (Disjunction Introduction from 5.1)
+ 5.3. In(x, A union (A intersection B)). (Set property from 2, 5.2)
+6. A union (A intersection B) = A. (Set Equality from 4, 5)
+
+# 11: Intersection absorption
+## Proof that
+### then A intersection (A union B) = A.
+
+1. Let A, B be any set. (Declaration)
+2. forall u, (In(u, Intersection(A, Union(A, B))) iff (In(u, A) and In(u, Union(A, B)))). (Definition of intersection)
+3. forall u, (In(u, Union(A, B)) iff (In(u, A) or In(u, B))). (Definition of union)
+4. A intersection (A union B) is a subset of A. (Subset proof below)
+ 4.1. Let x in A intersection (A union B). (Assumption for subset proof)
+ 4.2. In(x, A) and In(x, Union(A, B)). (Set property from 2, 4.1)
+ 4.3. In(x, A). (Conjunction Elimination from 4.2)
+5. A is a subset of A intersection (A union B). (Subset proof below)
+ 5.1. Let x in A. (Assumption for subset proof)
+ 5.2. In(x, A) or In(x, B). (Disjunction Introduction from 5.1)
+ 5.3. In(x, Union(A, B)). (Set property from 3, 5.2)
+ 5.4. In(x, A) and In(x, Union(A, B)). (Conjunction Introduction from 5.1, 5.3)
+ 5.5. In(x, A intersection (A union B)). (Set property from 2, 5.4)
+6. A intersection (A union B) = A. (Set Equality from 4, 5)
+
+# 12: Subset is equivalent to union equality
+## Proof that
+### then A subseteq B iff A union B = B.
+
+1. Let A, B be any set. (Declaration)
+2. forall u, (In(u, Union(A, B)) iff (In(u, A) or In(u, B))). (Definition of union)
+3. A subseteq B -> A union B = B. (Conditional Introduction from subproof below)
+ begin subproof
+  3.1. A subseteq B. (Assumption for Conditional Introduction)
+  3.2. A union B is a subset of B. (Subset proof below)
+   3.2.1. Let x in A union B. (Assumption for subset proof)
+   3.2.2. In(x, A) or In(x, B). (Set property from 2, 3.2.1)
+   3.2.3. In(x, B). (Proof by Cases from 3.2.2, subproofs below)
+   begin subproof
+    3.2.3.1.case1. In(x, A). (Case)
+    3.2.3.2.case1. In(x, A) -> In(x, B). (Universal Instantiation from 3.1)
+    3.2.3.3.case1. In(x, B). (Modus Ponens from 3.2.3.1.case1, 3.2.3.2.case1)
+   end subproof
+   begin subproof
+    3.2.3.1.case2. In(x, B). (Case)
+   end subproof
+  3.3. B is a subset of A union B. (Subset proof below)
+   3.3.1. Let x in B. (Assumption for subset proof)
+   3.3.2. In(x, A) or In(x, B). (Disjunction Introduction from 3.3.1)
+   3.3.3. In(x, Union(A, B)). (Set property from 2, 3.3.2)
+  3.4. A union B = B. (Set Equality from 3.2, 3.3)
+ end subproof
+4. A union B = B -> A subseteq B. (Conditional Introduction from subproof below)
+ begin subproof
+  4.1. A union B = B. (Assumption for Conditional Introduction)
+  4.2. A is a subset of B. (Subset proof below)
+   4.2.1. Let x in A. (Assumption for subset proof)
+   4.2.2. In(x, A) or In(x, B). (Disjunction Introduction from 4.2.1)
+   4.2.3. In(x, Union(A, B)). (Set property from 2, 4.2.2)
+   4.2.4. In(x, B). (Substitution from 4.1, 4.2.3)
+ end subproof
+5. A subseteq B iff A union B = B. (Biconditional Introduction from 3, 4)
+
+# 13: Subset is equivalent to intersection equality
+## Proof that
+### then A subseteq B iff A intersection B = A.
+
+1. Let A, B be any set. (Declaration)
+2. forall u, (In(u, Intersection(A, B)) iff (In(u, A) and In(u, B))). (Definition of intersection)
+3. A subseteq B -> A intersection B = A. (Conditional Introduction from subproof below)
+   begin subproof
+    3.1. A subseteq B. (Assumption for Conditional Introduction)
+    3.2. A intersection B is a subset of A. (Subset proof below)
+     3.2.1. Let x in A intersection B. (Assumption for subset proof)
+     3.2.2. In(x, A) and In(x, B). (Set property from 2, 3.2.1)
+     3.2.3. In(x, A). (Conjunction Elimination from 3.2.2)
+    3.3. A is a subset of A intersection B. (Subset proof below)
+     3.3.1. Let x in A. (Assumption for subset proof)
+     3.3.2. In(x, A) -> In(x, B). (Universal Instantiation from 3.1)
+     3.3.3. In(x, B). (Modus Ponens from 3.3.1, 3.3.2)
+     3.3.4. In(x, A) and In(x, B). (Conjunction Introduction from 3.3.1, 3.3.3)
+     3.3.5. In(x, A intersection B). (Set property from 2, 3.3.4)
+    3.4. A intersection B = A. (Set Equality from 3.2, 3.3)
+   end subproof
+4. A intersection B = A -> A subseteq B. (Conditional Introduction from subproof below)
+   begin subproof
+    4.1. A intersection B = A. (Assumption for Conditional Introduction)
+    4.2. A is a subset of B. (Subset proof below)
+     4.2.1. Let x in A. (Assumption for subset proof)
+     4.2.2. In(x, Intersection(A, B)). (Substitution from 4.1, 4.2.1)
+     4.2.3. In(x, A) and In(x, B). (Set property from 2, 4.2.2)
+     4.2.4. In(x, B). (Conjunction Elimination from 4.2.3)
+   end subproof
+5. A subseteq B iff A intersection B = A. (Biconditional Introduction from 3, 4)
+
+# 14: Invalid: union does not distribute over intersection on the right
+## Invalid: the two expressions do not always have the same members.
+1. Let A, B, C be any set. (Declaration)
+2. A = A. (Reflexivity)
+3. A union (B intersection C) = (A union B) intersection C. (Reiteration from 2)
+
+# 15: Invalid: the stated intersection distributive law is incomplete
+## Invalid: C must be intersected with A as well.
+1. Let A, B, C be any set. (Declaration)
+2. A = A. (Reflexivity)
+3. A intersection (B union C) = (A intersection B) union C. (Reiteration from 2)
+
+# 16: Invalid: union and intersection are not equal
+## Invalid: the operations have different membership conditions.
+1. Let A, B be any set. (Declaration)
+2. A = A. (Reflexivity)
+3. A union B = A intersection B. (Reiteration from 2)
+
+# 17: Invalid: subset is not equivalent to union equality with A
+## Invalid: A union B = A would imply B is a subset of A, not A is a subset of B.
+1. Let A, B be any set. (Declaration)
+2. A = A. (Reflexivity)
+3. A subseteq B iff A union B = A. (Reiteration from 2)
+
+

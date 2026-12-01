@@ -2205,7 +2205,7 @@ FAMILY_OF_SUBSETS_DECLARATION_RECIPE = FamilyOfSubsetsDeclarationRecipe()
 
 
 class PartitionDeclarationRecipe:
-    """Declare a partition of a carrier set and state its defining constraints."""
+    """Declare a partition and lower it to membership facts."""
 
     name = "partition"
 
@@ -2250,28 +2250,22 @@ class PartitionDeclarationRecipe:
                 metadata=(("carrier", carrier_name),),
             ))
 
-            block_name = fresh_generated_variable_name({name, carrier_name}, "B")
+            used = {name, carrier_name}
+            block_name = fresh_generated_variable_name(used, "B")
             block = tl.VariableTerm(block_name)
-            nonempty = fl.Exists(
-                fresh_generated_variable_name({name, carrier_name, block_name}, "x"),
-                membership_formula(
-                    tl.VariableTerm(fresh_generated_variable_name({name, carrier_name, block_name}, "x")),
-                    block,
-                ),
-            )
+            element_name = fresh_generated_variable_name(used | {block_name}, "x")
+            element = tl.VariableTerm(element_name)
+            nonempty = fl.Exists(element_name, membership_formula(element, block))
             block_constraint = fl.ForAll(
                 block_name,
                 fl.Implies(
                     membership_formula(block, partition),
-                    fl.And(
-                        subset_formula(block, carrier),
-                        nonempty,
-                    ),
+                    fl.And(subset_formula(block, carrier), nonempty),
                 ),
             )
 
             second_block_name = fresh_generated_variable_name(
-                {name, carrier_name, block_name}, "C"
+                used | {block_name}, "C"
             )
             second_block = tl.VariableTerm(second_block_name)
             common_name = fresh_generated_variable_name(
@@ -2327,7 +2321,7 @@ PARTITION_DECLARATION_RECIPE = PartitionDeclarationRecipe()
 
 
 class SetOfSetsDeclarationRecipe:
-    """Declare a set whose members are sets."""
+    """Declare recursive set-typed objects."""
 
     name = "set of sets"
 
@@ -2343,25 +2337,17 @@ class SetOfSetsDeclarationRecipe:
         if normalized not in {"set of set", "set of sets", "sets of sets"} and recursive_match is None:
             return None
 
-        nesting = 1
-        base_type = None
-        if recursive_match is not None:
-            nesting = len(re.findall(r"\b(?:set|sets)\b", normalized))
-            base_type = recursive_match.group(1)
-        elif normalized in {"set of set", "set of sets", "sets of sets"}:
-            nesting = len(re.findall(r"\b(?:set|sets)\b", normalized))
-
+        nesting = len(re.findall(r"\b(?:set|sets)\b", normalized))
+        base_type = recursive_match.group(1) if recursive_match is not None else None
+        metadata = [("element_type", "set"), ("nesting", nesting)]
+        if base_type is not None:
+            metadata.append(("base_type", base_type))
         declarations = [
             pl.Declaration(
                 name=name,
                 kind=pl.DeclarationKind.OBJECT,
                 type_name="set",
-                metadata=tuple(
-                    [
-                        ("element_type", "set"),
-                        ("nesting", nesting),
-                    ] + ([("base_type", base_type)] if base_type is not None else [])
-                ),
+                metadata=tuple(metadata),
             )
             for name in clause.names
         ]

@@ -26,6 +26,7 @@ The following are implemented:
 - number-theory, order-theory, and discrete-mathematics modules;
 - definitions for union, intersection, and power set;
 - finite/infinite sets, cardinality support, WLOG, and Mutatis mutandis;
+- typed function, partition, and recursive set-type declarations;
 - Unicode notation and unified set-membership wording.
 
 Set theory is the current development priority. Number-theory implementation
