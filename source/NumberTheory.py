@@ -78,17 +78,7 @@ same way there was never a `SubsetRule` in `SetTheory`.
 --------------------------------------------------------------------------
 On "Algebra" and "Definition of Divisibility"
 --------------------------------------------------------------------------
-Earlier drafts of number-theory proof text cited steps as "(Algebra
-from ...)" and "(Definition of Divisibility from ...)" as bare
-placeholders, back when neither was a real, checked rule anywhere in
-this project's history. Those drafts (and the redundant copies of them
-that had accumulated in `source/ntProofs/`, `tests/testNT/`, and
-`source/setProofs/`) are gone now, superseded by real fixtures under
-`tests/testNumberTheory/`; see `todos.txt`'s Phase 6 entry for the
-specifics of what was deleted and why. "Definition of Divisibility"
-turns out not to be needed at all, for the reason above: divisibility
-is definitional sugar, not a primitive a proof ever needs to invoke by
-name. "Algebra" *is* needed, and is now real: `AlgebraRule`, in
+`Algebra` is a real rule: `AlgebraRule`, in
 `ProofLogic.py`, is a genuine congruence-closure decision procedure (see
 that class's own docstring for exactly why it's sound, not a rubber
 stamp), citable from proof text as "(Algebra from L1, L2, ...)" or
@@ -96,11 +86,7 @@ stamp), citable from proof text as "(Algebra from L1, L2, ...)" or
 case-insensitive for every rule name it recognizes, the same as "Modus
 Ponens"/"modus ponens", so there was never a clean way to keep one
 capitalization citable while rejecting the other once the rule itself
-was sound. (An earlier version of this module's docstring, and a test
-named for it, asserted that a capitalized "(Algebra ...)" citation
-specifically should keep raising "unknown inference rule" -- that was
-right while "Algebra" name a rubber stamp, and stopped being right the
-moment `AlgebraRule` became a real procedure; both are updated now.)
+is sound.
 The two `Quotient` axioms above remain their own named rules
 (`QuotientDefiningPropertyRule`, `QuotientUniquenessRule`) rather than
 folded into `AlgebraRule`, since they characterize what `Quotient`

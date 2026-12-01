@@ -37,7 +37,7 @@ import pytest
 import SyLoPy.source.SavedChecks as sc
 
 from .file_fixtures import BROKEN, PAIR_TRANSPORT, citing, record_checks, uses, verdicts, write
-from .support import mp as vap
+from .support import PROJECT_PARENT, mp as vap
 
 # A file of one proof, valid; and the same text under a name that says it is not.
 BARE_VALID = "1. Let a be any object. (Declaration)\n2. Let P be a predicate. (Declaration)\n"
@@ -228,7 +228,11 @@ print(json.dumps({"results": [[r.file, r.proof_id, r.passed] for r in results],
 
 def in_another_process(seed, directory, *files):
     environment = dict(os.environ, PYTHONHASHSEED=str(seed),
-                       PYTHONPATH=os.pathsep.join([str(vap.ROOT.parent), os.environ.get("PYTHONPATH", "")]))
+                       PYTHONPATH=os.pathsep.join([
+                           str(PROJECT_PARENT),
+                           str(vap.ROOT.parent),
+                           os.environ.get("PYTHONPATH", ""),
+                       ]))
     done = subprocess.run([sys.executable, "-c", _SCRIPT, str(directory), *map(str, files)],
                           env=environment, capture_output=True, text=True, check=True)
     return json.loads(done.stdout.strip().splitlines()[-1])

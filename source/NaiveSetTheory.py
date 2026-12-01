@@ -2744,6 +2744,7 @@ NAIVE_DECLARATIONS = [
 
 _NAIVE_ADDITIONS = TheoryEnvironment(
     name="naive set theory",
+    reserved_declaration_names={"union", "intersection", "cross", "pair"},
     formula_parsers=[try_parse_set_expression],
     line_elaborators=[elaborate_subset_proof, elaborate_pairing_witness],
     declaration_recipes=[

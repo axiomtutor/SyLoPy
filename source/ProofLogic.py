@@ -1301,12 +1301,7 @@ class ModusPonensRule(InferenceRule):
     work, whichever of the two cited lines happens to be the conditional --
     matching ModusTollensRule, HypotheticalSyllogismRule,
     DisjunctiveSyllogismRule, and BiconditionalIntroductionRule, which all
-    already try candidates in either order. (An earlier version of this
-    rule required the plain formula first and the conditional second,
-    making it the only strictly-ordered two-premise propositional rule in
-    the module; that restriction wasn't load-bearing for anything -- P and
-    P->Q entail Q regardless of which one was cited first -- so it was
-    dropped for consistency with its siblings. The relaxation is
+    already try candidates in either order. The relaxation is
     one-directional: every citation order that used to validate still
     does, and some that used to be rejected now also validate.)
     """
