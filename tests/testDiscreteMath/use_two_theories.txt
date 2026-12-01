@@ -1,0 +1,20 @@
+(*
+A file may use several theories at once. Each `Use` line brings in a theory and the
+theories it is built on, and the file has the language and the rules of all of them:
+number theory gives the integers (`Int`), discrete math gives relations, and both
+are built on set theory. Take either `Use` line away and the proof is refused.
+*)
+
+Use number theory.
+Use discrete math.
+
+# 1: One proof may speak of integers and of relations
+## Proof that
+### if n is an integer, and R is a reflexive relation on a set X that has a as a member,
+### then Int(n) and R(a,a).
+
+1. Let n be any object. (Declaration)
+2. Int(n). (Premise)
+3. Let X be any set, R be a reflexive relation on X, a be in X. (Declaration)
+4. R(a,a). (Relation Reflexivity from 3)
+5. Int(n) and R(a,a). (Conjunction Introduction from 2, 4)

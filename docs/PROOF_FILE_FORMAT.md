@@ -140,11 +140,14 @@ form a cycle of `Use` lines are reported and not checked.
   with a proof of the file itself, would make a citation ambiguous, so the file
   is refused. Titles are compared as in a citation, ignoring case, hyphens and
   spacing.
-- NAME may also be a theory: `discrete math`, `discrete mathematics`,
-  `set theory`, `number theory` or `order theory`. That changes nothing, because
-  every theory is loaded (section 11). A file that is named like a theory is
-  refused, so that a name means one thing, and so is any other name that is
-  neither a theory nor a file next to this one.
+- NAME may also be a theory: `ZFC`, `set theory`, `number theory`,
+  `order theory`, `discrete math` or `discrete mathematics`. Naming a theory
+  gives the file that theory and the theories it is built on, and a file may name
+  several (section 11). A file that is named like a theory is refused, so that a
+  name means one thing, and so is any other name that is neither a theory nor a
+  file next to this one.
+- Using a file gives the file the theories that file was checked with, besides
+  the ones it names itself (section 11).
 - Only a file of several proofs can use another file.
 - What a run has checked is saved only when the run is asked to (see "Saved
   results" below). Otherwise a later run starts from nothing.
@@ -665,7 +668,8 @@ The implementation is primarily in:
 - `source/ProofJustification.py` — rule-name/alias resolution;
 - `source/ProofLogic.py` — core validation and theorem promotion;
 - `source/validate_all_proofs.py` — fixture headers and titled-proof promotion;
-- `source/ProofElaboration.py` — surface/core data structures and theory environments.
+- `source/ProofElaboration.py` — surface/core data structures and theory environments;
+- `source/Theories.py` — the theories a `Use` line can name, what each is built on, and the environment that naming some of them gives.
 
 Concrete examples are in:
 
@@ -674,13 +678,26 @@ Concrete examples are in:
 - `tests/setTheoryProofs/pairing_theorems.txt`;
 - `tests/testDiscreteMath/invalid_relation_properties.txt`;
 - `tests/testSetTheory/use_file_base.txt` and `tests/testSetTheory/use_file_cites.txt`
-  (a file that uses another file).
+  (a file that uses another file);
+- `tests/testZFC/zfc_theorems.txt` (theorems of ZFC, in a file that uses ZFC),
+  `tests/testZFC/zfc_alone_refuses.txt` (what a file that uses ZFC alone cannot say) and
+  `tests/testDiscreteMath/use_two_theories.txt` (a file that uses two theories).
 
 Runnable proof examples above are checked by `pytest_tests/test_proof_format_doc.py`; current implementation details are linked to their source files and fixture examples.
 
 ## 11. Theory directives and set-theory syntax
 
-The theory directives accepted at the start of a file of a single proof are `Use discrete math.` and `Use discrete mathematics.` A file of several proofs may also name `set theory`, `number theory` or `order theory`, or another file ("Using another file" in section 1). They are validated at the start of the file. Today the default theory environment remains backward-compatible and includes the available theory modules, so naming a theory is not a strict environment selector.
+A file of several proofs says which theories it works in with `Use` lines before its first `# N` header, as it says which files it cites ("Using another file" in section 1). The theories a line may name are `ZFC`, `set theory`, `number theory`, `order theory`, `discrete math` and `discrete mathematics` (which is `discrete math`), in any case and spacing. Naming a theory pulls it in together with the theories it is built on:
+
+- `Use ZFC.` is the common logic backend (propositions, predicates, equality, the rules of the logic and `Algebra`) and ZFC: `In` and `=`, with the nine axioms cited by name (`Axiom of pairing` and the others). Nothing else is in it: `x is in A`, `x ∈ A`, `Set property`, `EmptySet`, `Union(A, B)`, `Int(a)` and a reflexive relation are each refused.
+- `Use set theory.` is ZFC and the naive layer built on it: the named sets and operations, subsets, "is in", `Set property`.
+- `Use number theory.` is set theory and the integers.
+- `Use order theory.` is number theory and the order on the integers (`Less`, `LessEqual`, "is less than").
+- `Use discrete math.` is set theory and relations.
+
+A file may have several `Use` lines. Its language and its rules are those of everything they pull in, and of nothing else, whatever the order of the lines. A file with no `Use` line is checked with every theory, as every file was before a `Use` line could select theories. A file that uses another file is checked with the theories that file was checked with, as well as the ones it names itself, so using a file that has no `Use` line gives every theory. `tests/testZFC/zfc_alone_refuses.txt` is a file that uses ZFC alone and says what is then refused; `tests/testDiscreteMath/use_two_theories.txt` uses two theories at once. The names of the theories and what each is built on are the table `THEORIES` in `source/Theories.py`: to add a theory, write its module and add a row.
+
+A file of a single proof (one without `# N` headers) may begin with `Use discrete math.` or `Use discrete mathematics.`. That line is validated and selects nothing: such a file is checked with every theory.
 
 Set-theory surface forms elaborate into ordinary first-order formulas. In particular:
 

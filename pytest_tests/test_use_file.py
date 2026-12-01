@@ -192,10 +192,14 @@ def test_a_use_line_names_a_file_and_never_a_path(tmp_path, name):
 
 
 @pytest.mark.parametrize("name", [
-    "discrete math", "Discrete Math", "discrete mathematics", "set theory", "SET   THEORY",
+    "ZFC", "zfc", "discrete math", "Discrete Math", "discrete mathematics", "set theory", "SET   THEORY",
     "number theory", "order theory",
 ])
-def test_naming_a_theory_changes_nothing(tmp_path, name):
+def test_a_theory_may_be_named_on_a_use_line(tmp_path, name):
+    """A name that is a theory is not looked for as a file. What naming a theory does, which
+    is to give the file that theory and what it is built on and nothing else, is in
+    test_use_selects_theories.py; the proof here needs only the base logic, so every name
+    leaves it accepted."""
     a = write(tmp_path, "A", f"Use {name}.\n\n", PAIR_TRANSPORT)
     assert verdicts(vap.check_files([a])) == [("A.txt", "1", True)]
 

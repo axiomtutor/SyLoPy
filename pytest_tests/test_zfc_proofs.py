@@ -1,10 +1,11 @@
 """ZFC works on its own: real theorems, from the axioms, in the language of ``In`` and ``=``.
 
 ``tests/testZFC/zfc_theorems.txt`` proves nine theorems of ZFC, which between them cite all
-nine of its axioms. This module checks them in ``ZFC_ENVIRONMENT`` and nothing else: the
-nine axiom rules, the one predicate ``In``, and a closed list of axioms. A proof that
+nine of its axioms. This module checks them in the environment that its ``Use ZFC.`` line
+gives (``Theories.theory_environment(["ZFC"])``) and nothing else: the common logic backend,
+the nine axiom rules, the one predicate ``In``, and a closed list of axioms. A proof that
 leaned on the naive layer (``Set property``, ``EmptySet``, ``Union``, "is a subset of") is
-refused here, though the environment the other fixtures use accepts it.
+refused here, though the environment of a file with no ``Use`` line accepts it.
 
 What is checked:
 
@@ -28,10 +29,11 @@ import pytest
 from .support import mp, pp
 
 elaboration = importlib.import_module("SyLoPy.source.ProofElaboration")
+theories = importlib.import_module("SyLoPy.source.Theories")
 zfc = importlib.import_module("SyLoPy.source.ZFC")
 
-ZFC = zfc.ZFC_ENVIRONMENT
-COMBINED = pp.default_theory_environment()  # the one every other fixture is checked in
+ZFC = theories.theory_environment(["ZFC"])  # what `Use ZFC.` gives: the base logic and ZFC
+COMBINED = pp.default_theory_environment()  # what a file with no `Use` line gets
 
 FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "testZFC" / "zfc_theorems.txt"
 TEXT = FIXTURE.read_text()
@@ -473,19 +475,19 @@ def test_every_theorem_is_broken_in_several_ways():
 
 
 def test_zfc_has_nine_axiom_rules():
-    assert len(ZFC.rules) == 9
+    assert len(zfc.ZFC_ENVIRONMENT.rules) == 9
 
 
-@pytest.mark.parametrize("rule", sorted(rule.name for rule in ZFC.rules))
+@pytest.mark.parametrize("rule", sorted(rule.name for rule in zfc.ZFC_ENVIRONMENT.rules))
 def test_some_theorem_needs_each_axiom(rule):
     """Take one axiom out of ZFC, keeping the rest: some theorem is then refused. So each
     axiom is cited by a theorem, and no theorem is proved in a way that would work without it."""
-    without = elaboration.TheoryEnvironment(
+    without = pp.environment_on_base_logic(elaboration.TheoryEnvironment(
         name=f"ZFC without {rule}",
-        rules=[other for other in ZFC.rules if other.name != rule],
-        declarations=list(ZFC.declarations),
+        rules=[other for other in zfc.ZFC_ENVIRONMENT.rules if other.name != rule],
+        declarations=list(zfc.ZFC_ENVIRONMENT.declarations),
         axioms_closed=True,
-    )
+    ))
     refused = [number for number, _, ok, _, _ in run(TEXT, environment=without) if not ok]
     assert refused, f"every theorem is still accepted without the {rule} rule"
 

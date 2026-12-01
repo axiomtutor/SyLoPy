@@ -65,6 +65,12 @@ commit.
   results (`--saved-results`, off by default) keep what a run checked, so that a
   later run does not check it again while nothing it depends on has changed. A
   proof file cannot define a symbol of its own: definitions are registered in Python.
+- **`Use` chooses theories** (owner, 2026-11-30). A `Use` line may name a theory
+  (`ZFC`, `set theory`, `number theory`, `order theory`, `discrete math`), which pulls in
+  that theory and the theories it is built on; several lines combine; a file has the
+  language and rules of what they pull in and of nothing else. A file with no `Use` line
+  has every theory, and a file that uses a file has what that file was checked with. The
+  table of theories is `source/Theories.py`.
 - **The corpus.** `SetTheoryCorpus/` holds a README, the nine axioms as statements
   (`Chapter1_Axioms.txt`), five definitions of order theory (`OrderTheory.txt`) and a
   stub for the ordinals (`Chapter2_Ordinals.txt`). It has no proof in it yet, and
@@ -186,8 +192,6 @@ text.
 - Item 8(g), the uses of the term form built on 2026-11-20: `f(x)`, `sup`, `inf`, `max`,
   `min`. Needs functions as pairs (part 1) and the order theory's words registered as
   definitions.
-- Item 10(b), `Use` choosing the theory environment, so that a file sees only what it
-  names. Needs the corpus files checked.
 - Item 9, a kernel change so that a conjunction of three or more lines can be
   introduced. No entry needs it yet, since none has a proof, and J39 nests the
   conjunction instead. Do it when one needs it.
@@ -277,7 +281,7 @@ each question.
    two things.
 9. **Waiting on the owner, with nothing to recommend yet:** whether to authorize #144;
    whether J35 and the number-theory axiom question (#98) resume (item 1); and, once the
-   corpus has entries, whether to authorize items 10(a) and 10(b).
+   corpus has entries, whether to authorize item 10(a).
 
 ## Architecture and correctness invariants
 
@@ -338,27 +342,27 @@ definitions of union, intersection and power set. Regression references:
   whenever it has y", and a proof gets `In(EmptySet, X)` from it with Extensionality and
   `Set property` (proof 18 of `tests/testSetTheory/zfc_axioms_exact.txt`). Not done yet,
   in this order: (1) `EmptySet` is still a declared constant, and should be a definition
-  with evidence; (2) `Use` only validates its directive: let it choose ZFC alone or the
-  naive layer; (3) tests and theories still import through `SetTheory`: point them at the
-  module that defines each name, then drop the re-exports; (4) `Infinite` is declared
+  with evidence; (2) tests and theories still import through `SetTheory`: point them at the
+  module that defines each name, then drop the re-exports; (3) `Infinite` is declared
   with no definition, so nothing connects it to Infinity and "there is an infinite set"
-  cannot be proved yet: that waits for a definition of `Infinite`.
+  cannot be proved yet: that waits for a definition of `Infinite`. (`Use` choosing ZFC
+  alone or the naive layer was the second of the four; it is done, see "`Use` chooses
+  theories".)
 - **ZFC first** (owner, 2026-11-29: "Focus for now on getting a working ZFC module before
-  putting any effort into expanding the naive module."). The four follow-ups above wait.
+  putting any effort into expanding the naive module."). The follow-ups above wait.
   ZFC now has a standing suite: nine theorems in `tests/testZFC/zfc_theorems.txt`, proved
   from the axioms in `In` and `=` alone, which between them cite all nine axioms.
-  `pytest_tests/test_zfc_proofs.py` checks them in `ZFC_ENVIRONMENT` and nothing else
-  (`run_multi_proof_file(..., environment=ZFC_ENVIRONMENT)`); checks that each becomes a
+  The file begins `Use ZFC.`, and `pytest_tests/test_zfc_proofs.py` checks the theorems in the
+  environment that gives (the logic backend and ZFC, `Theories.theory_environment(["ZFC"])`)
+  and nothing else; it checks that each becomes a
   rule with only the premises it was proved from, and can be cited by a later proof; breaks
   each proof 62 ways (the axiom it cites, the statement of that axiom, a witness, a cited
   line) and requires the refusal at the broken line; checks that each axiom is needed by
   some theorem; and checks that ZFC alone refuses `Set property`, `EmptySet`, `Union`,
-  `PowerSet`, "is in", `∈` and "is a subset of". Open: a proof file cannot select ZFC.
-  `Use ZFC.` is not a theory, and `Use` selects nothing (one environment, every theory, for
-  every file), so `tests/testZFC` is not among the runner's directories and is run from
-  Python. Two ways to let `Use` choose, put to the owner: only `Use ZFC.` restricts the
-  file, or every `Use <theory>.` selects that theory with what it imports. Found on the
-  way: (1) the shorthand `Let S be such a set. (Existence from L)` makes the witness's
+  `PowerSet`, "is in", `∈` and "is a subset of". A proof file selects ZFC with `Use ZFC.`
+  (owner, 2026-11-30; see "`Use` chooses theories"), `tests/testZFC` is one of the runner's
+  enforced directories, and `tests/testZFC/zfc_alone_refuses.txt` holds eleven proofs that
+  a file that uses ZFC alone refuses. Found on the way: (1) the shorthand `Let S be such a set. (Existence from L)` makes the witness's
   characterization a premise of the whole proof, even from a subproof that has closed, so a
   theorem proved with it is promoted with a spurious premise, and the shorthand cannot be
   used inside a Universal Generalization that mentions the generalized constant; the ZFC
@@ -643,10 +647,10 @@ and collaboration handoff before starting.
     checker, so a later run does not check it again while none of those changed.
     Not built, each its own decision: (a) reading the corpus's own entries
     (`# Axiom N:`, `# Definition N.`, `# Theorem N.`), so that the files of
-    `SetTheoryCorpus/` are checked and their theorems cited; (b) `Use` choosing the
-    theory environment, which the default environment still loads whole. The owner
-    asked on 2026-11-21 that the corpus be developed first (Current status), so
-    neither is next; The plan gives them their place.
+    `SetTheoryCorpus/` are checked and their theorems cited. Built (owner,
+    2026-11-30): `Use` choosing the theory environment (see "`Use` chooses theories").
+    The owner asked on 2026-11-21 that the corpus be developed first (Current status),
+    so (a) is not next; The plan gives it its place.
 
 ## Owner decisions
 
@@ -732,7 +736,7 @@ Current implementation direction:
   and a saved result is trusted as far as the checker's own files are
   (`docs/PROOF_FILE_FORMAT.md`, "Saved results"). A cited file counts as checked
   when a saved result is for its present text; a file is still never checked
-  because it is cited. Not built: Remaining work, item 10.
+  because it is cited. Not built: Remaining work, item 10(a).
 - Corpus first (owner, 2026-11-21, when Claude proposed building the reading of the
   corpus's own entries next): "I'm not sure that's the right next move. Seems like we
   should develop the corpus more first, no?" Claude agreed: the corpus is developed
@@ -750,6 +754,20 @@ Current implementation direction:
   #171, "Confirmed.", to the request that `a nonempty set` and `a family of subsets of A`
   state their facts. The jobs are J44, J45 and J46. The typed function, `a partition of A`
   and `a set of sets` were not part of the confirmation (question 7).
+- `Use` chooses theories (owner, 2026-11-30, answering whether only `Use ZFC.` should
+  restrict a file or every `Use <theory>.` should select that theory with what it imports):
+  "(B), using something pulls it and its dependencies in, and you can use multiple modules
+  at the same time." Built: `source/Theories.py` lists the theories, the names a `Use` line
+  gives them and what each is built on (ZFC; set theory on ZFC; number theory on set
+  theory; order theory on number theory; discrete math on set theory), and
+  `Theories.theory_environment` gives the logic backend with the chosen theories on it.
+  `validate_all_proofs.file_theories` finds what a file's `Use` lines pull in, through the
+  files they name. A file with no `Use` line is checked as it always was, with every theory;
+  a file with some is checked with their theories and no resource besides, so files that
+  named a theory before (`Use set theory.`, `Use discrete math.`) are now held to it, and
+  all of them still pass. Discrete math is built on set theory, though its own module does
+  not say so, because its proofs say that something is in a set. Not changed: the directive
+  of a file of one proof (`Use discrete math.`) still selects nothing.
 
 ## Owner approval required — do not start without approval
 

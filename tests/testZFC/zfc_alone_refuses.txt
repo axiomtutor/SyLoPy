@@ -1,0 +1,79 @@
+(*
+What `Use ZFC.` leaves out. Each proof below is refused in ZFC: it leans on the
+naive layer of set theory or on another theory, or (the ninth) it asserts an axiom
+instead of citing it by name. Without the `Use` line the file is checked with every
+theory, and every proof but the ninth is accepted there, so it is the `Use` line
+that refuses them. pytest_tests/test_use_selects_theories.py says which message
+each one is refused with.
+*)
+
+Use ZFC.
+
+# 1: The rule Set property
+## Invalid: `Set property` belongs to the naive layer; ZFC has no such rule
+
+1. Let A be any set. (Declaration)
+2. exists Y, forall u, (In(u, Y) iff (In(u, A) and not u = u)). (Separation)
+3. Let Y be such a set. (Existence from 2)
+4. In(Y, Y). (Premise)
+5. In(Y, A) and not Y = Y. (Set property, 3, 4)
+
+# 2: The constant EmptySet
+## Invalid: `EmptySet` is a symbol of the naive layer; ZFC has only `In` and `=`
+
+1. forall x, not In(x, EmptySet). (Premise)
+
+# 3: The function Union
+## Invalid: `Union` is a symbol of the naive layer
+
+1. Let A, B be any set. (Declaration)
+2. In(A, Union(A, B)). (Premise)
+
+# 4: The function PowerSet
+## Invalid: `PowerSet` is a symbol of the naive layer
+
+1. Let A be any set. (Declaration)
+2. In(A, PowerSet(A)). (Premise)
+
+# 5: The phrase "is in"
+## Invalid: "is in" is wording of the naive layer; ZFC writes `In(x, A)`
+
+1. Let x be any object. (Declaration)
+2. Let A be any set. (Declaration)
+3. x is in A. (Premise)
+
+# 6: The symbol ∈
+## Invalid: the symbol ∈ is notation of the naive layer
+
+1. Let x be any object. (Declaration)
+2. Let A be any set. (Declaration)
+3. x ∈ A. (Premise)
+
+# 7: The phrase "is a subset of"
+## Invalid: subsets are defined by the naive layer, not by ZFC
+
+1. Let A, B be any set. (Declaration)
+2. A is a subset of B. (Premise)
+
+# 8: The word subseteq
+## Invalid: `subseteq` is a symbol of the naive layer
+
+1. Let A, B be any set. (Declaration)
+2. A subseteq B. (Premise)
+
+# 9: An axiom stated, not cited
+## Invalid: the axiom of pairing is cited as (Axiom of pairing), not with the generic (Axiom)
+
+1. forall a, forall b, exists Y, forall u, (In(u, Y) iff (u = a or u = b)). (Axiom)
+
+# 10: The integers
+## Invalid: `Int` belongs to number theory
+
+1. Let a be any object. (Declaration)
+2. Int(a). (Premise)
+
+# 11: Relations
+## Invalid: reflexive relations belong to discrete math
+
+1. Let X be any set, R be a reflexive relation on X, a be in X. (Declaration)
+2. R(a,a). (Relation Reflexivity from 1)

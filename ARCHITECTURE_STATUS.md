@@ -217,11 +217,13 @@ source-level bindings, while the kernel scopes operate only on elaborated
 entries. Their overlapping lexical semantics are maintained by regression
 tests.
 
-The `Use discrete math.` directive is currently validated and accepted, while
-the default environment remains backward-compatible and loads the available
-theory modules. A future language-version change can make directives select
-theory environments strictly after the existing proof fixtures have been
-updated.
+In a file of several proofs, a `Use` line that names a theory selects it: the
+file is parsed and checked in the common logic backend with that theory and the
+theories it is built on, and with nothing else (`source/Theories.py`;
+`docs/PROOF_FILE_FORMAT.md`, section 11). A file with no `Use` line keeps the
+default environment, which loads every theory module, so that a file written
+before means what it meant. The directive of a file of one proof (`Use discrete
+math.`) is validated and accepted, and selects nothing.
 
 A file of several proofs may also `Use` another file, and its proofs then cite
 that file's theorems by title. The runner never checks a file because another

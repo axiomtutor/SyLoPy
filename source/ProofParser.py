@@ -1782,6 +1782,31 @@ def _with_base_line_elaborators(environment: TheoryEnvironment) -> TheoryEnviron
     )
 
 
+def base_logic_environment() -> TheoryEnvironment:
+    """The common logic backend as an environment: the proof syntax every proof
+    has, the rule `Algebra`, and the declaration phrases for propositions and for
+    typed functions. No subject of mathematics is in it: every theory is built on
+    it, and `Use ZFC.` is this and ZFC's axioms."""
+    return TheoryEnvironment(
+        name="base logic",
+        line_elaborators=list(_base_line_elaborators()),
+        phrase_parsers=[_parse_base_equality_phrase],
+        notation_table=_BASE_LOGICAL_NOTATION_TABLE,
+        rules=[pl.AlgebraRule()],
+        declaration_recipes=[
+            PropositionDeclarationRecipe(),
+            TypedFunctionDeclarationRecipe(),
+        ],
+    )
+
+
+def environment_on_base_logic(*theories: TheoryEnvironment) -> TheoryEnvironment:
+    """The base logic with `theories` on it, in the order given: what a file is
+    parsed and checked in when its `Use` lines name those theories (see
+    `Theories.theory_environment`, which says which)."""
+    return _with_base_line_elaborators(base_logic_environment().extended(*theories))
+
+
 def default_theory_environment() -> TheoryEnvironment:
     """The default surface language: base logic plus every theory module
     that happens to be importable, currently set theory and number theory.
@@ -1796,18 +1821,12 @@ def default_theory_environment() -> TheoryEnvironment:
     theory reachable through more than one path is just a harmless no-op the
     second time. Rules are the same when `InferenceRule.same_configuration`
     says so: two inductions over different types are two rules.
+
+    This is the environment of a file that has no `Use` line. A file that has
+    some gets the theories they name, with what those are built on, and nothing
+    else (see `Theories`).
     """
-    environment = TheoryEnvironment(
-        name="base logic",
-        line_elaborators=list(_base_line_elaborators()),
-        phrase_parsers=[_parse_base_equality_phrase],
-        notation_table=_BASE_LOGICAL_NOTATION_TABLE,
-        rules=[pl.AlgebraRule()],
-        declaration_recipes=[
-            PropositionDeclarationRecipe(),
-            TypedFunctionDeclarationRecipe(),
-        ],
-    )
+    environment = base_logic_environment()
     try:
         import SyLoPy.source.SetTheory as st
         environment = environment.extended(st.SET_THEORY_ENVIRONMENT)

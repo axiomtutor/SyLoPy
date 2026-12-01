@@ -162,15 +162,21 @@ premises it needs are then said of that relation, not of the theorem's own. See
 
 ### Files that use files, and saved results
 
-A file of several proofs may begin with `Use NAME.`, where NAME is a theory or
-another file, and then cite that file's theorems. The cited file must have been
-checked: it is never checked because it is cited, so checking each file cited is
-the user's obligation. `./run_tests.sh --saved-results [DIR]` keeps what a run
-checked in a store (by default `.saved_results/`, which git ignores), and a later
-run does not check a file again while nothing that decides the result has changed:
-the text of the file, the files it uses, the checker's code, the Python version and
-the rules it starts from. It is off by default and in CI. See "Using another file"
-and "Saved results" in `docs/PROOF_FILE_FORMAT.md`.
+A file of several proofs may begin with `Use NAME.` lines, where NAME is a theory
+or another file. A theory (`ZFC`, `set theory`, `number theory`, `order theory`,
+`discrete math`) gives the file that theory and the theories it is built on, and
+a file may name several; it has the language and the rules of those and of nothing
+else, so a file that says `Use ZFC.` has `In`, `=` and the nine axioms, and a proof
+in it that writes `x is in A` or cites `Set property` is refused. A file with no
+`Use` line has every theory. A NAME that is another file lets the file cite that
+file's theorems. That file must have been checked: it is never checked because it
+is cited, so checking each file cited is the user's obligation.
+`./run_tests.sh --saved-results [DIR]` keeps what a run checked in a store (by
+default `.saved_results/`, which git ignores), and a later run does not check a
+file again while nothing that decides the result has changed: the text of the
+file, the files it uses, the checker's code, the Python version and the rules it
+starts from. It is off by default and in CI. See "Using another file",
+"Saved results" and section 11 (the theories) in `docs/PROOF_FILE_FORMAT.md`.
 
 ### The set theory corpus
 
