@@ -757,20 +757,15 @@ def test_a_proof_cannot_declare_a_symbol_the_definitions_are_about(symbol, kind,
     assert f"symbol '{symbol}' is already declared as {kind}" in message
 
 
-@pytest.mark.parametrize("symbol,title,line", [
-    ("union", "Definition of union", "In(x, union(A, B)) iff (In(x, A) or In(x, B))"),
-    ("intersection", "Definition of intersection", "In(x, intersection(A, B)) iff (In(x, A) and In(x, B))"),
-])
-def test_a_function_declared_in_lower_case_is_another_symbol_and_gets_no_definition(symbol, title, line):
-    """`union` is not `Union`: it is the proof's own function, of which nothing is
-    said, and the definition of the union is not about it."""
+@pytest.mark.parametrize("symbol", ["union", "intersection"])
+def test_a_lower_case_operation_spelling_cannot_be_declared(symbol):
+    """Lower-case operation spellings are reserved and cannot be declared as
+    unrelated proof symbols."""
     message = _refusal(
         f"1. Let {symbol} be a function, and A, B be any set, and x be any object. (Declaration)\n"
-        f"2. {line}. ({title})\n"
     )
     assert message is not None
-    assert f"'{title}' does not justify" in message
-    assert "here neither side of the biconditional is a use of" in message
+    assert "reserved operation name cannot be declared" in message
 
 
 # --------------------------------------------------------------------

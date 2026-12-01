@@ -350,6 +350,10 @@ disjointness phrases follow the same rule. Unknown descriptors such as
 
 Declarations support multiple names and ordinary typed/set-membership clauses, for example `Let X, Y be any set. (Declaration)`, `Let a be an integer. (Declaration)`, and `Let R be a reflexive relation on X. (Declaration)`. The names are available at that line and throughout its descendant scopes; declarations made in a closed subproof do not escape it.
 
+Names reserved as set-operation syntax cannot be declared as unrelated symbols.
+In the naive set-theory environment, lower-case `union`, `intersection`, `cross`,
+and `pair` are reserved spellings and are refused in a `Let` declaration.
+
 When a phrase of the form `A and B are ...` begins a line or appears as a
 clause in a compound `Let`, SyLoPy first asks the active formula parsers to
 read the whole phrase. If one recognizes it, the phrase is a formula, not a

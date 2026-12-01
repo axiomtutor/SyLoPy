@@ -254,6 +254,9 @@ class TheoryEnvironment:
     # title of a proved theorem is (`ProofJustification.theorem_titles`), so a theory
     # adds citable rules without the justification parser knowing its names.
     citable_titles: List[str] = field(default_factory=list)
+    # Lower-case names reserved by theory surface syntax. Declaration parsing
+    # refuses these names instead of silently interpreting them as objects.
+    reserved_declaration_names: set = field(default_factory=set)
     # Surface symbols mapped to their ordinary word-form spellings. Kept at
     # the end so existing positional construction remains compatible.
     notation_table: Dict[str, str] = field(default_factory=dict)
@@ -276,6 +279,7 @@ class TheoryEnvironment:
             result.phrase_spans.extend(environment.phrase_spans)
             result.declaration_recipes.extend(environment.declaration_recipes)
             result.citable_titles.extend(environment.citable_titles)
+            result.reserved_declaration_names.update(environment.reserved_declaration_names)
             for symbol, reading in environment.notation_table.items():
                 if symbol in result.notation_table:
                     previous = result.notation_table[symbol]

@@ -1,73 +1,46 @@
-# Delegated Jobs for ChatGPT
+# Delegated Job Tracker
 
-This file is the live queue and concise disposition ledger. Stable collaboration rules are in [`AGENT_COLLABORATION.md`](AGENT_COLLABORATION.md); current status and owner decisions are in [`todos.txt`](todos.txt). Full historical task specifications are preserved in [`docs/archive/JOBS_FOR_CHATGPT_ARCHIVE.md`](docs/archive/JOBS_FOR_CHATGPT_ARCHIVE.md).
+Stable rules are in [AGENT_COLLABORATION.md](AGENT_COLLABORATION.md).
+Current status and owner decisions are in [todos.txt](todos.txt). Historical
+task specifications remain in [docs/archive/JOBS_FOR_CHATGPT_ARCHIVE.md](docs/archive/JOBS_FOR_CHATGPT_ARCHIVE.md).
 
-## Active queue: set theory
+## Live queue
 
-Owner direction of 2026-11-05: set theory is the priority until it is fully
-functional. J36–J43 follow the owner's decisions of 2026-11-09 about definitions,
-which [PR #167](https://github.com/axiomtutor/SyLoPy/pull/167) implements:
+No delegated job is currently active.
 
-- A set has a defining property, and its elements are the objects that satisfy it.
-  `x is in A union B` is a statement of its own, the atom `In(x, Union(A, B))`;
-  that it is `x is in A or x is in B` is what `Definition of union` says, and a proof
-  cites that to get there. Every membership phrase, set displays included, is to be
-  such an atom (J37 now, displays later).
-- A definition checks that the thing exists, names it, and adds no axiom. #167 adds
-  `source/Definitions.py`, the facility, and three set definitions: `Definition of
-  union`, `Definition of intersection`, `Definition of power set`. Each is an entry of
-  `SET_DEFINITIONS` in `source/SetTheory.py`, made by `set_definition(title, symbol,
-  parameters, defining_property, evidence)`. The evidence is an axiom rule (`ByRule`)
-  or a proof from the axioms (`ByProof`); the facility reads off what it has to show,
-  that some set has exactly those members, and checks it. Adding an entry declares its
-  symbol, makes `(Definition of …)` citable and gives the proof its sentence; no other
-  file has to change. Read the docstring of `source/Definitions.py`, the section
-  "Definitions of the declared set operations" of `source/SetTheory.py` and
-  `pytest_tests/test_set_operation_definitions.py` first.
-- The ordered pair will be `{{a}, {a, b}}` with readable syntax. The abstract `Pair`
-  and `CartesianProduct` are declared and not defined until then.
-- Symbols (`∈`, `∪`, `∀`, …) are accepted as input by the owner (J41).
+- J36-J37 and J39-J46: disposition and merge status are recorded in
+  [todos.txt](todos.txt).
+- J38, J40, and J42 remain on hold until the owner decides whether set
+  operations are defined in the Python modules or in the set-theory corpus.
+- J35 (number theory) is deferred while set theory remains the priority.
+- J1-J34 and completed J16-J20 specifications are historical; do not restart
+  them unless the owner re-queues the work.
 
-The "Today" entries were produced by running `pp.parse_formula` and the checker at
-commit 742d2d3 of #167; re-run a row before relying on it and report any that no
-longer holds.
+## Starting a job
 
-Queue state (2026-11-26): J36, J37, J41, J43, J44, J45 and J46 are merged (see Completed jobs); no ChatGPT
-pull request is open. Left: J39, and J38, J42 and J40, which the owner holds until the corpus
-decides whether the set operations are defined in the corpus or in Python (`todos.txt`, The
-plan, part 3 and question 4), because they add definitions to the Python module. The owner
-directed on 2026-11-21 that the corpus (`SetTheoryCorpus/`) is developed first.
+The owner creates or authorizes the task. A job must have:
 
-Dependencies: every job needs #167 merged, because its fixtures cite the definitions
-(it has). J36, J41, J43, J44, J45 and J46 need nothing else. J37, J38 and J39 need J36.
-J42 needs J38, and J40 needs J38 and J39. J38 and J42 both change the tests that pin
-the list of definitions, so they must not run together, and J44, J45 and J46 change the
-same declaration code and recipes, so they must not run together either. Start the jobs
-that are unblocked in this order, within the limit of three open PRs: J39, J38, J42,
-J40 (J38, J42 and J40 are on hold, above). A job starts only after the PR that adds it has
-merged, as below.
+1. an observable goal and allowed file scope;
+2. focused tests or fixtures;
+3. an explicit "done" condition;
+4. owner decisions resolved before implementation begins.
 
-### J36 — Nested set-operation terms
+ChatGPT starts only after the owner merges the job entry. Claude reviews and
+rechecks implementation. The owner alone merges pull requests.
 
-**Goal:** A set-operation term may contain other terms, so that the laws of set
-algebra can be written in proof text. `try_parse_set_term` (`source/SetTheory.py`;
-the set theory's `term_parsers` entry, also called by every set phrase) reads only a
-bare name, `∅` or `the empty set`, `X union Y`, `X intersection Y`, `X cross Y`,
-`the power set of X` and `pair(x, y)`, all with bare names as operands.
+## Completion record
 
-| Surface text | Today | Reads |
-| --- | --- | --- |
-| `x is in A union B union C` | refused: "Unrecognized formula syntax" | `In(x, Union(Union(A, B), C))` |
-| `x is in (A union B) intersection C` | refused | `In(x, Intersection(Union(A, B), C))` |
-| `A union (B union C) = (A union B) union C` | refused: "Unrecognized term syntax" | `Union(A, Union(B, C)) = Union(Union(A, B), C)` |
-| `x is in the power set of (A union B)` | refused | `In(x, PowerSet(Union(A, B)))` |
-| `x is in Union(A, B)` | refused, although `In(x, Union(A, B))` is accepted | `In(x, Union(A, B))` |
-| `x is in f(A union B)` | refused | `In(x, f(Union(A, B)))` |
-| `x is in A union B intersection C` | refused, as above | refused, with "parenthes" in the message |
-| `x is in A cross B cross C` | refused, as above | refused, with "parenthes" in the message |
+The following jobs have merged and are no longer live work:
 
-**Decisions already made** (do not reopen; if one cannot work, report it as a
-finding):
+| Jobs | Area |
+| --- | --- |
+| J36 | Nested set-operation terms |
+| J37 | Unified membership phrases |
+| J41 | Unicode symbol notation |
+| J43 | Core red-team coverage |
+| J44 | Declaration-vs-formula dispatch |
+| J45 | Typed declaration recipes |
+| J46 | Declaration facts |
 
 1. An operand is a name, `∅` or `the empty set`, a parenthesised set term,
    `the power set of <operand>`, or a function application `f(t1, ..., tn)` whose

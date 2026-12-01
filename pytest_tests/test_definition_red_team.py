@@ -518,7 +518,7 @@ def test_an_existence_claim_derived_only_inside_a_subproof_is_not_top_level_evid
     ],
 )
 def test_a_defined_symbol_cannot_be_redeclared_with_another_kind(declaration):
-    with pytest.raises(ElaborationError, match="already declared|duplicate|redeclared"):
+    with pytest.raises(ElaborationError, match="already declared|duplicate|redeclared|reserved operation"):
         pp.parse_proof_text(
             f"1. {declaration} (Declaration)\n",
             st.SET_THEORY_ENVIRONMENT,
@@ -532,22 +532,17 @@ begin subproof
  1.2. Let Union be an object. (Declaration)
 end subproof
 """
-    with pytest.raises(ElaborationError, match="already declared|duplicate|redeclared"):
+    with pytest.raises(ElaborationError, match="already declared|duplicate|redeclared|reserved operation"):
         pp.parse_proof_text(text, st.SET_THEORY_ENVIRONMENT)
 
 
-def test_lower_case_spelling_is_a_distinct_declaration_and_not_the_defined_symbol():
-    entries, _raw = pp.parse_proof_text(
-        "1. Let union be an object. (Declaration)\n",
-        st.SET_THEORY_ENVIRONMENT,
-    )
-    declarations = entries[0][2][1]
-    assert [declaration.name for declaration in declarations] == ["union"]
-    assert all(declaration.name != "Union" for declaration in declarations)
-    assert any(
-        declaration.name == "Union"
-        for declaration in st.SET_THEORY_ENVIRONMENT.declarations
-    )
+@pytest.mark.parametrize("name", ["union", "intersection", "cross", "pair"])
+def test_operation_spelling_cannot_be_declared(name):
+    with pytest.raises(ElaborationError, match="reserved operation name"):
+        pp.parse_proof_text(
+            f"1. Let {name} be an object. (Declaration)\n",
+            st.SET_THEORY_ENVIRONMENT,
+        )
 
 
 # ---------------------------------------------------------------------------

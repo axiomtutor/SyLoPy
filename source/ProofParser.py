@@ -465,7 +465,19 @@ def _declaration_kind_from_descriptor(descriptor: str) -> Tuple[str, Optional[st
     return pl.DeclarationKind.OBJECT, d or None
 
 
-def _fallback_declarations_for_clause(dc: 'DeclarationClause') -> List[pl.Declaration]:
+def _check_reserved_declaration_names(dc: 'DeclarationClause', environment: Optional[TheoryEnvironment]) -> None:
+    if environment is None:
+        return
+    reserved = getattr(environment, "reserved_declaration_names", set())
+    for name in dc.names:
+        if name == name.lower() and name in reserved:
+            raise ElaborationError(f"reserved operation name cannot be declared: {name!r}")
+
+
+def _fallback_declarations_for_clause(
+    dc: 'DeclarationClause',
+    environment: Optional[TheoryEnvironment] = None,
+) -> List[pl.Declaration]:
     """Build plain declarations from descriptor text alone.
 
     Used only by parse_declaration_prefix, in both its Let-clause branch
@@ -479,6 +491,7 @@ def _fallback_declarations_for_clause(dc: 'DeclarationClause') -> List[pl.Declar
     for name in dc.names:
         if not re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', name):
             raise ValueError(f"Invalid declared symbol name: {name!r}")
+    _check_reserved_declaration_names(dc, environment)
     kind, type_name = _declaration_kind_from_descriptor(dc.descriptor)
     return [pl.Declaration(name=name, kind=kind, type_name=type_name) for name in dc.names]
 
@@ -538,7 +551,7 @@ def parse_declaration_prefix(
                     f"DECLARATION_RECIPE_REGISTRY -- to say what that typed "
                     f"function's descriptor, {dc.descriptor!r}, means)"
                 )
-            declarations.extend(_fallback_declarations_for_clause(dc))
+            declarations.extend(_fallback_declarations_for_clause(dc, environment))
 
         return declarations, formula_text
     
@@ -568,7 +581,7 @@ def parse_declaration_prefix(
                     f"DECLARATION_RECIPE_REGISTRY -- to say what that typed "
                     f"function's descriptor, {dc.descriptor!r}, means)"
                 )
-            declarations = _fallback_declarations_for_clause(dc)
+            declarations = _fallback_declarations_for_clause(dc, environment)
             return declarations, formula_text
         except ValueError:
             # Not a valid declaration; return empty to try other parsing modes
@@ -1055,8 +1068,10 @@ def _split_compound_declaration_items(
 def _surface_declaration_from_clause(
     clause: str,
     span: SourceSpan,
+    environment: Optional[TheoryEnvironment] = None,
 ) -> SurfaceDeclarationClause:
     dc = parse_declaration_clause(clause)
+    _check_reserved_declaration_names(dc, environment)
     descriptor = dc.descriptor.strip()
     normalized = dc.normalized_descriptor
 
@@ -1202,7 +1217,7 @@ def _parse_surface_declaration_statement_with_environment_impl(
                 and _reads_as_formula(item, environment)):
             clauses.append(SurfacePremiseClause(item.rstrip('.'), span))
         elif re.search(r'\b(?:be|are)\b', item, re.I):
-            clauses.append(_surface_declaration_from_clause(item, span))
+            clauses.append(_surface_declaration_from_clause(item, span, environment))
         else:
             # In a "Let ..." statement, "a in X" is a membership declaration,
             # not a raw formula clause. Normalize it through the existing
@@ -1217,7 +1232,7 @@ def _parse_surface_declaration_statement_with_environment_impl(
                 target, set_expression = membership_declaration.groups()
                 clauses.append(
                     _surface_declaration_from_clause(
-                        f"{target} be in {set_expression}", span
+                        f"{target} be in {set_expression}", span, environment
                     )
                 )
             else:
@@ -1430,11 +1445,7 @@ def elaborate_compound_declaration(entry: 'SurfaceLine', context: '_ElaborationC
 
 
 # `parse_justification` lives in ProofJustification.py (imported above) and
-# is deliberately not redefined here. The old inline implementation used
-# substring keyword matching and became dead when ProofJustification's
-# deterministic alias-table resolver became authoritative. Its obsolete
-# source/test_parser.py coverage was retired; relevant cases remain in
-# pytest_tests/test_parser.py.
+# is deliberately not redefined here.
 
 
 def _split_trailing_parenthetical(text: str) -> Tuple[Optional[str], Optional[str]]:
@@ -2378,12 +2389,8 @@ def run_file(path: str):
 
     Uses `Proof.check_detailed()` and its `ValidationError.label` directly
     to find the offending source line, by matching it against each raw
-    line's own leading label (via `_LABELED_LINE_RE`) -- rather than
-    trying to recover a line number by parsing the rendered message
-    string, which is what an earlier version of this function attempted
-    (regex-matching an "Entry N:" shape the validator never actually
-    produced) and is generally fragile: a message string is meant for a
-    person to read, not for a caller to parse back apart.
+    line's own leading label (via `_LABELED_LINE_RE`). Rendered messages
+    are for people and are not a source of structured line numbers.
 
     Note: if the offending line was itself written wrapped across several
     physical lines (see `parse_proof_text`'s line-joining pass), only the

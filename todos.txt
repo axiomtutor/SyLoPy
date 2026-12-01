@@ -1,791 +1,150 @@
-# SyLoPy development TODO
+# SyLoPy current-state ledger
 
-This file is a **current-state ledger**, not an implementation diary. Active work,
-open design decisions, and invariants belong here. Detailed implementation history
-is in the linked PRs; behavior is specified by the code, tests, README, and
-`docs/PROOF_FILE_FORMAT.md`.
-
-Document roles are separated: this file is the current-state/design ledger; `AGENT_COLLABORATION.md` contains stable collaboration rules; `JOBS_FOR_CHATGPT.md` tracks delegated work; `PROJECT_STATE.md` maps the source tree and verification workflow. `ARCHITECTURE_STATUS.md` is the single maintained architecture reference. Completed task specifications are archived in `docs/archive/JOBS_FOR_CHATGPT_ARCHIVE.md`. `SetTheoryCorpus/` is the owner's mathematical content, the set theory corpus; its `README_SetTheory.md` says how it is laid out and what has been checked.
+This file is the current-state and owner-decision ledger. It replaces the
+implementation diary style of earlier versions. Stable collaboration rules are
+in `AGENT_COLLABORATION.md`; the active delegated queue is in
+`JOBS_FOR_CHATGPT.md`; architecture is in `ARCHITECTURE_STATUS.md`.
+Archived specifications are not implementation authorization.
 
 ## Current status
 
-SyLoPy is a proof-language checker with this pipeline:
+SyLoPy is a Fitch-style natural-deduction proof checker.
 
 ```text
-proof text -> surface parser/AST -> elaboration -> core proof entries -> ProofLogic validation
+proof text -> surface AST -> elaboration -> core entries -> ProofLogic
 ```
 
-The main parser, set theory, number theory, discrete-mathematics rules, theorem
-promotion, and the regression fixtures are implemented. ("The corpus" below means
-`SetTheoryCorpus/`, the owner's mathematical content, which is not the test fixtures.)
+The following are implemented:
 
-**Current development priority (owner direction, 2026-11-05):** focus development
-primarily on set theory until it is fully functional. Prioritize set-theory
-correctness, missing proof patterns, usability, and regression coverage. Do not
-start new number-theory work during this phase. This priority does not delete or
-roll back existing number-theory work: its implementation, axioms, declarations,
-vocabulary, fixtures, issue history, and owner authorization remain intact.
+- first-order logic, equality, subproofs, declarations, scopes, and witnesses;
+- set theory with ZFC axioms and the naive set-theory layer;
+- named ZFC axiom citations and a closed axiom list;
+- named theory selection through `Use ZFC.`, `Use set theory.`, and the other
+  registered theories;
+- theorem promotion and reuse within and across checked proof files;
+- saved proof-check results;
+- number-theory, order-theory, and discrete-mathematics modules;
+- definitions for union, intersection, and power set;
+- finite/infinite sets, cardinality support, WLOG, and Mutatis mutandis;
+- Unicode notation and unified set-membership wording.
 
-**Corpus first (owner direction, 2026-11-21):** Claude proposed building next the
-reading of the corpus's own entries (Remaining work, item 10(a)). The owner answered:
-"I'm not sure that's the right next move. Seems like we should develop the corpus
-more first, no?" Claude agreed. The next work is therefore the mathematical content
-of `SetTheoryCorpus/`, and the checker work it will need (The plan, below) follows
-the entries that show what the checker has to read. Who writes the entries is open
-(question 1 of The plan).
+Set theory is the current development priority. Number-theory implementation
+work remains deferred, except for corrections needed to preserve existing
+behavior.
 
-### Where things stand
+## Theory split
 
-Written on 2026-11-22 against master `6d91cef`. After that date `git log`, the open
-pull requests and the issues are the authority. Totals are not kept here (see
-Contributor workflow): `./run_tests.sh` prints them and CI reports them for each
-commit.
+Set theory has three source boundaries:
 
-- **The checker.** Proof text is parsed, elaborated and checked by the kernel
-  (`source/ProofLogic.py`, `source/ProofJustification.py`; the pipeline above). The
-  base logic is propositional and first-order logic with equality. The theory
-  modules, all loaded by default: set theory, natural numbers and integers with
-  divisibility (number theory, paused), discrete mathematics (relations and their
-  properties), and the order on the integers (`source/OrderTheory.py`).
-- **Set theory.** Named citations for Pairing, Union, Power Set, Infinity,
-  Extensionality, Foundation (Regularity) and Choice, and schema citations for
-  Separation and Replacement; generic `(Axiom)` is closed for set theory. Subset,
-  equality and unique-existence proofs; set enumeration and set-builder notation;
-  bounded quantifiers; finite and infinite sets with exact cardinalities; `WLOG` and
-  `Mutatis mutandis`. Three definitions through the definition facility
-  (`Definition of union`, `Definition of intersection`, `Definition of power set`).
-  Not there yet: `CartesianProduct` and `Pair` are declared but not defined (no
-  definition says what is in a product or what a pair is, though two rules state that a
-  product of finite sets is finite and has the product of their cardinalities); there is
-  no set difference, no singleton and no unordered pair as terms; membership phrases
-  such as `x belongs to A union B` still read as the disjunction (item 8).
-- **Theorems and files.** A titled proof is promoted to a theorem that later proofs
-  cite. A file of several proofs may `Use` another file and cite its theorems, but
-  only when that file was checked; it is never checked because it is cited. Saved
-  results (`--saved-results`, off by default) keep what a run checked, so that a
-  later run does not check it again while nothing it depends on has changed. A
-  proof file cannot define a symbol of its own: definitions are registered in Python.
-- **`Use` chooses theories** (owner, 2026-11-30). A `Use` line may name a theory
-  (`ZFC`, `set theory`, `number theory`, `order theory`, `discrete math`), which pulls in
-  that theory and the theories it is built on; several lines combine; a file has the
-  language and rules of what they pull in and of nothing else. A file with no `Use` line
-  has every theory, and a file that uses a file has what that file was checked with. The
-  table of theories is `source/Theories.py`.
-- **The corpus.** `SetTheoryCorpus/` holds a README, the nine axioms as statements
-  (`Chapter1_Axioms.txt`), five definitions of order theory (`OrderTheory.txt`) and a
-  stub for the ordinals (`Chapter2_Ordinals.txt`). It has no proof in it yet, and
-  the checker reads none of it: run on these files it stops at the first line,
-  because they are not numbered proofs (`# 1: Title`) and a file of one proof
-  accepts only `Use discrete math.` (Remaining work, item 10(a)).
-- **Tests and tools.** `./run_tests.sh` runs the `default` Python suite and every
-  proof fixture suite: six enforced (the correctness floor) and two informational.
-  `--suite extended` adds the red-team and audit tests, which CI does not run.
-  `tools/mutation_check.py` changes the code one line at a time and runs given tests,
-  to show whether they notice; every new test set is checked with it. `parse_oracle/`
-  holds the parser's expected readings, written independently of the parser. CI
-  (`.github/workflows/test.yml`) runs `./run_tests.sh` on every pull request to master
-  and on every push to a branch whose name has no `/` (master is one), except pushes
-  that change only Markdown files or this file; a branch named `claude/...` or
-  `chatgpt/...` is tested through its pull request alone. Master has been green on
-  every run since #121 merged (2026-10-23).
-- **Who does what** (`AGENT_COLLABORATION.md`). The owner sets priorities, decides
-  what statements and definitions mean, and merges. Claude owns the kernel and the
-  soundness argument, designs, writes the jobs, reviews and re-checks by running code.
-  ChatGPT implements the jobs and red-teams, through CI only, because it cannot run
-  code. No pull request is open. ChatGPT's queue (`JOBS_FOR_CHATGPT.md`): J36, J37,
-  J41, J43, J44, J45 and J46 are merged; J39 is left, and J38, J40 and J42 are held;
-  it moves when the owner starts a ChatGPT session on a job. One ChatGPT branch holds work that never became a pull request:
-  `chatgpt/j35-divisibility-basic-identities` (two commits of 2026-11-03, 89 commits
-  behind master) has the two files J35 names, a fixture and a test, not reviewed and
-  not run by Claude. J35 is deferred and the branch is left alone.
+- `source/ZFC.py`: ZFC axioms and rules in the language of `In` and `=`;
+- `source/NaiveSetTheory.py`: set syntax, defining properties, set operations,
+  finiteness, and the naive set layer;
+- `source/SetTheory.py`: compatibility re-exports and the combined environment.
 
-### Tracked issues
+`source/Theories.py` maps public theory names to their dependencies and
+constructs the environment selected by `Use` lines.
 
-- [Issue #98](https://github.com/axiomtutor/SyLoPy/issues/98): the four candidate
-  algebraic laws are present in `source/NumberTheory.py`'s `INT_AXIOMS`.
-  Checked proof coverage for the four candidate divisibility facts remains
-  specified as J35. Job-entry PR #158 has merged, but J35 is deferred by the
-  owner's current set-theory priority; no pull request for it has been opened (a
-  ChatGPT branch holds an unreviewed draft, see Where things stand). The
-  deferral does not authorize or require any change to existing number-theory
-  code or axioms.
-- [Issue #185](https://github.com/axiomtutor/SyLoPy/issues/185): `X is a bijection from A to B`
-  and `X is finite` accept any word as X (`there`, `it`, `some`). Open; no job yet.
-- [Issue #192](https://github.com/axiomtutor/SyLoPy/issues/192): the J43 red-team tests failed
-  under `--suite all`; fixed by #193 and #195, so it can be closed (the owner closes it).
-- Issues #151 and #152: resolved (disjointness premises are formulas; relation descriptors after commas compose). Coverage: `pytest_tests/test_compound_declarations.py`.
-- [Issue #144](https://github.com/axiomtutor/SyLoPy/issues/144): proposal to put the
-  top-level formula-parser dispatch of `source/ProofParser.py` in one helper. It says
-  that no implementation is authorized. Claude reviewed it on 2026-11-05 and agreed,
-  with precisions (behavior identical on the premise and line paths; tests that state
-  behavior, not internals; the contract documented in three places). Nothing has been
-  implemented. It waits for the owner.
-- [Issue #169](https://github.com/axiomtutor/SyLoPy/issues/169): open finding; the owner
-  approved its direction on 2026-11-23 ("Decide s declaration by what follows `are`.",
-  read as "a declaration"). J44 replaces the #151-style `disjoint` exception with one
-  rule: the active formula parsers read a whole clause first; otherwise it remains a
-  declaration. Base equality owns `equal`, `not equal`, `different` and `distinct`;
-  set theory continues to own disjointness. Implementation and regression fixture are in
-  [draft PR #188](https://github.com/axiomtutor/SyLoPy/pull/188). Default CI passed on
-  2026-11-25 (run #1193: 2713 passed, 241 skipped; 567/567 proof fixtures); extended,
-  differential, mutation and Python 3.12/3.13 checks remain for review.
-- [Issue #170](https://github.com/axiomtutor/SyLoPy/issues/170): open finding; "Agreed"
-  (owner, 2026-11-23). `Let P be a proposition.`, `a strict order on X` and `a bijection
-  from A to B` declare the name as a plain object, so the first line that uses it as a
-  statement, a relation or a function is refused at the use. Recipes are the fix: job J45.
-- [Issue #171](https://github.com/axiomtutor/SyLoPy/issues/171): the confirmed
-  nonempty-set and family-of-subsets portions are implemented in [draft PR #196](https://github.com/axiomtutor/SyLoPy/pull/196):
-  those declarations now state their existential and subset formulas. Verification is
-  pending review and CI. The typed function `f: X -> Y` (whose `domain` and `codomain`
-  metadata no rule reads), `a partition of A` and `a set of sets` remain unchanged:
-  the owner did not include them in the confirmation (question 7).
-- [Issue #181](https://github.com/axiomtutor/SyLoPy/issues/181): the plural finite,
-  infinite and finite-cardinality declarations are implemented in [draft PR #196](https://github.com/axiomtutor/SyLoPy/pull/196).
-  The existing recipe now states the corresponding property for every name in the
-  clause. Verification is pending review and CI.
+ZFC standing coverage includes nine theorems proved and checked in ZFC alone.
+A file that writes naive-layer syntax or cites naive-layer rules must use the
+corresponding naive/set-theory environment.
 
-#169 to #171 were filed on 2026-11-08 for the parser and recipes, which is ChatGPT's
-maintenance area. Their reproductions were run again on 2026-11-22 against master
-`6d91cef`, and each still gave the result its issue describes.
+## Development plan
 
-## The plan (2026-11-22)
+The order follows the owner's 2026-11-05 and 2026-11-21 directions:
 
-The order follows the owner's directions: set theory until it is fully functional
-(2026-11-05), and within it the corpus first (2026-11-21). Nothing below has started
-unless it says so. "Needs" names what must happen first; "item N" is an item of
-Remaining work, and "question N" one of the Open owner questions at the end of this
-section.
+1. Develop the set-theory corpus first.
+2. Add corpus entries whose dependencies are known:
+   - ordered pair and Cartesian product;
+   - relations and functions;
+   - later order-theory proofs;
+   - ordinals.
+3. Extend the checker only as those entries require:
+   - corpus-file syntax and definition/evidence blocks;
+   - definitions that cite earlier definitions;
+   - corpus-read theorem reuse;
+   - function or supremum-style terms.
+4. Resume number theory only after set-theory priority changes.
 
-### 1. The corpus
+No corpus expansion beyond its existing entries has started.
 
-Who: the owner decides (question 1). Needs: nothing else. The three files have no
-proof yet (Where things stand). Entries Claude proposes next, in the order their
-dependencies give; none is decided:
+## Current known gaps
 
-1. The ordered pair `(a, b)` as `{{a}, {a, b}}`, the theorem `(a, b) = (c, d) iff
-   a = c and b = d`, and the Cartesian product (a set of pairs, bounded by
-   Separation over a power set).
-2. Relations (a relation on P is a subset of P × P, with `x < y` as notation for
-   membership of the pair), functions (a set of ordered pairs; domain and range; `f(x)`
-   as a term that exists under a condition, item 8(g)), and the identity function on a
-   set, the owner's example of a definition whose existence proof is written in the
-   corpus.
-3. A file for 1 and 2 placed before `OrderTheory.txt`: its first definition begins "Let P
-   be a set, < a relation on P.", which presupposes them, and the corpus keeps its files in
-   dependency order.
-4. After those, the order theory gets its proofs, then Chapter 2's ordinals.
+- `EmptySet` is declared but is not yet a definition backed by existence
+  evidence.
+- `Infinity` and finite semantics are not yet connected through a definition.
+- `CartesianProduct` and `Pair` are declared but not defined.
+- Set difference, singleton, and unordered-pair terms are not implemented.
+- `f(x)`, `sup`, `inf`, `max`, and `min` term forms are not registered in a
+  theory.
+- A proof cannot define a new symbol or definition of its own.
+- The corpus reader is not implemented: corpus files are mathematical source,
+  not proof fixtures.
+- Typed function declarations record domain/codomain metadata that no current
+  rule reads.
 
-### 2. What the checker needs in order to read the corpus
+## Open owner questions
 
-Who: Claude (kernel and design), and each item is its own owner decision. None has
-started. The entries of part 1 come first, so that the design is made against real
-text.
+These questions are not pre-authorized implementation tasks.
 
-- Item 10(a), reading the corpus's own entries (`# Axiom N:`, `# Definition N.`,
-  `# Theorem N.`): the files are checked, their theorems cited, and the README's
-  "Proved Theorems" headings can be filled. Needs part 1 and question 3.
-- Item 8(e), a proof file that defines a symbol of its own. The corpus convention is
-  that a definition and its existence proof are written in the corpus, not in Python.
-  Needs question 2 and item 8(d).
-- Item 8(d), a definition whose evidence cites an earlier definition or needs what it
-  says (the product needs the ordered pair; each later operation needs the earlier ones).
-- Item 8(g), the uses of the term form built on 2026-11-20: `f(x)`, `sup`, `inf`, `max`,
-  `min`. Needs functions as pairs (part 1) and the order theory's words registered as
-  definitions.
-- Item 9, a kernel change so that a conjunction of three or more lines can be
-  introduced. No entry needs it yet, since none has a proof, and J39 nests the
-  conjunction instead. Do it when one needs it.
-- Surface syntax the entries will want, which are ChatGPT jobs (part 3): `(a, b)` for
-  the ordered pair (after J42, "Planned" in `JOBS_FOR_CHATGPT.md`), the membership
-  phrases (J37, item 8(a)) and Unicode symbols (J41, item 8(f)), both merged.
+1. **Who writes the next corpus entries?**
+   Options: the owner writes the mathematics while Claude formalizes each entry;
+   or Claude drafts entries from the owner's source text for owner review.
+   Recommendation: Claude drafts and the owner reviews, so formalization does
+   not consume the owner's writing time. The owner's text remains authoritative.
 
-### 3. Delegated work (ChatGPT; `JOBS_FOR_CHATGPT.md`)
-
-Who: ChatGPT, when the owner starts it on a job. Merged (2026-11-25 and 26): J45 (#186),
-J36 (#187), J44 (#188, #189), J41 (#190), J43 (#191, #193, #195), J46 (#196, #199) and
-J37 (#198). Left: J39, and J38, J42 and J40, which the owner holds until question 4 is
-answered, because they register more definitions in Python that the corpus may define
-instead. Master passes `./run_tests.sh --suite all` (3164 tests, 610 proofs). Default CI
-runs `./run_tests.sh`; the extended suite runs only when the owner starts the "Extended
-tests" workflow in the Actions tab (#197).
-
-Findings #169, #170, #171 and #181 are parser and recipe fixes, and the owner approved
-them on 2026-11-23 in comments on the issues; they are the jobs J44, J45 and J46. The
-typed function, `a partition of A` and `a set of sets` wait for the owner (question 7).
-The optional standalone fixtures of J33 and J34 stay optional, and J35 is deferred
-(item 1).
-
-### 4. Claude's maintenance
-
-No owner decision is needed for these, and none has started except this documentation.
-
-- (Done, pending merge: the "Rules for new jobs" in `JOBS_FOR_CHATGPT.md` are now a pointer to
-  `AGENT_COLLABORATION.md`, so that the two cannot drift.)
-- #144, once the owner authorizes it.
-- Branch hygiene: the merged `claude/*` branches are deleted (owner, 2026-11-24; the
-  session's proxy cannot delete refs, so the owner does it). The backup
-  `claude/set-operation-definitions-wip` (tip `25474a5`, superseded by #167) is kept
-  until the owner says it can go.
-
-### 5. Not now
-
-Number theory (J35, issue #98; item 1) and the other theory modules (abstract algebra,
-topology, ...; Owner approval required); refinement types (`TYPE_SYSTEM_DESIGN.md`); and
-extending `Mutatis mutandis` to blocks of lines (owner, 2026-10-30).
-
-### Open owner questions
-
-Put to the owner one at a time, as the work reaches each. Claude's recommendation follows
-each question.
-
-1. **Who writes the next corpus entries?** (Asked 2026-11-22, not answered.) The owner,
-   with Claude formalizing each entry in the checker's syntax; or Claude drafting both from
-   Jech's text, for the owner's review. Recommendation: the second, to save the owner's
-   time. The owner's text stays authoritative, and a question about what something means
-   goes to the owner.
-2. **Where does a definition's existence proof go in a corpus file?** Either as a block
-   under the definition's own header, or as a `# Theorem N.` before it that the definition
-   cites, as on paper. Recommendation: the theorem first, then the definition citing it.
-3. **Do the corpus's axiom entries define the axioms, or document them?** The base today is
-   the named rules of `source/ZFC.py`; the entries of `Chapter1_Axioms.txt` are in the
-   owner's notation and nothing reads them. Recommendation: keep the rules as the base, and
-   have a test compare each corpus axiom, once the checker can read it, with the sentence
-   its rule accepts, so that the two cannot drift.
-4. **Are the set operations defined in the corpus or in Python?** Open since 2026-11-09
-   (Owner decisions); three are defined in Python. Recommendation: in the corpus from here
-   on (difference, singleton, unordered pair, ordered pair, product), which needs items 8(d)
-   and 8(e) and agrees with the decision of 2026-11-15 that an operation is a definition with
-   its existence proof in the corpus.
-5. **Order theory: names and meaning.** (a) The Python theory registered as `order theory`
-   (the integer order) shares its words with the corpus file `OrderTheory.txt` (partial
-   orders in general); renaming the Python theory, for example to `integer order`, is
-   proposed. Recommendation: rename. (b) The corpus's Definition 1 makes a partial ordering
-   strict (anti-reflexive and transitive); the Python `partial order` is reflexive,
-   antisymmetric and transitive, and `strict partial order` is irreflexive and transitive.
-   The words must not name two different things in one environment. Recommendation: decide
-   when the checker first reads that entry.
-6. **Two places in the corpus text.** Axiom 4 reads `Y = (union X) = {u in U: U in X}`,
-   which uses `U` without binding it, and `Chapter2_Ordinals.txt` has an empty
-   `# Theorem 1.`, so its topic is not known. Ask when those files are next edited.
-7. **What else a declaration states** (#171). The owner confirmed on 2026-11-23 that
-   `nonempty` and `family of subsets` state their facts (job J46). Still open: (a) the typed
-   function. `Let f: X -> Y be a unary function` declares a function symbol with `domain`
-   and `codomain` metadata that no rule reads, and the corpus says a function is a set of
-   ordered pairs. Recommendation: leave the declaration of functions as it is until the
-   corpus has its functions (part 1, item 2). (b) `Let P be a partition of A.` and
-   `Let F be a set of sets.` state nothing today. Recommendation: decide what each states
-   when the first corpus entry needs it, as with question 5(b).
-8. **Lower-case spellings of operations as declared names** (Set theory and proof syntax,
-   Definitions). Recommendation: refuse such a declaration, because a name that reads as
-   something else is a silent misreading, and the project refuses a phrase that could mean
-   two things.
-9. **Waiting on the owner, with nothing to recommend yet:** whether to authorize #144;
-   whether J35 and the number-theory axiom question (#98) resume (item 1); and, once the
-   corpus has entries, whether to authorize item 10(a).
-
-## Architecture and correctness invariants
-
-- `ProofContext` owns elaboration-time lexical scope. The kernel's
-  `LabelScope` and `DeclarationScope` remain independent validation-time
-  authorities. Do not merge these layers.
-- Prefer theory-local syntax, declaration recipes, and elaboration into existing
-  core forms. Add a kernel primitive only when it represents genuinely new
-  logical behavior.
-- Facts that a proof relies on must be visible to validation as hypotheses,
-  ordinary formulas, or explicit declaration metadata. No separate type or
-  elaboration mechanism may independently justify a proof step.
-- Universal Generalization, Existential Elimination, Uniqueness, and theorem
-  promotion must account for hypotheses and declaration-structure dependencies,
-  not merely formula occurrences.
-- Substitution and schema rules enforce variable-capture side conditions, and
-  so does the name substitution that `Mutatis mutandis`, WLOG's replay and
-  theorem citation share (`_UnsafeSubstitution`). Preserve those guards and the
-  project's strict matching discipline; do not casually replace side-condition
-  checks with alpha-renaming.
-- Rule authorization compares the identity/configuration of registered rules,
-  not merely Python class or rule name. See [PR #56](https://github.com/axiomtutor/SyLoPy/pull/56)
-  and `pytest_tests/test_rule_configuration_identity.py`.
-
-## Current feature status
-
-This section keeps decisions, constraints, known limits and test pointers. How each
-feature is written and what it accepts is in `docs/PROOF_FILE_FORMAT.md` and the
-docstrings of the source named below.
-
-### Set theory and proof syntax
-
-**Focus:** set theory is the priority until it is fully functional (correctness,
-awkward or unsupported proof patterns, clear syntax, adversarial regression
-coverage). The deferred number-theory job stays deferred.
-
-Implemented: named Pairing, Union, Power Set, Infinity, Extensionality, Foundation
-(Regularity) and Choice rules; Union and Power Set instance forms; scoped witness
-naming (`Let Y be such a set. (Existence from L)`); general `Set property`; set
-equality and subset proofs; unique existence; equality-case WLOG; set enumeration,
-set-builder notation, bounded quantifiers and the documented set phrases; the
-definitions of union, intersection and power set. Regression references:
-`pytest_tests/test_axiom_citation_rules.py`, `test_set_property.py`,
-`test_wlog_symmetric_citations.py`, `test_wlog_case_blocks.py`,
-`test_set_phrase_parsing.py`, `test_set_enumeration_syntax.py`,
-`test_definitions.py`, `test_set_operation_definitions.py`.
-
-- **Set theory is two layers** (owner, 2026-11-27). `source/ZFC.py` is the axioms, in
-  the language of `In` and `=` alone; `source/NaiveSetTheory.py` is sets by their defining
-  properties, built on it (set syntax, `Set property`, the set operations as
-  definitions, finiteness), and is meant to be the large one; `source/SetTheory.py` only
-  re-exports both and names the combination `SET_THEORY_ENVIRONMENT`. The first step moved
-  code without changing it (every moved statement has the same syntax tree; the suites
-  are unchanged). `test_set_theory_layers.py` keeps ZFC to the logic backend, `In`, and
-  no syntax, and holds every axiom sentence to the vocabulary `In` and `=`. Infinity was
-  the one axiom that named a naive-layer constant (`EmptySet`); it is now the exact
-  sentence "some set has a member with no members, and has y union {y} as a member
-  whenever it has y", and a proof gets `In(EmptySet, X)` from it with Extensionality and
-  `Set property` (proof 18 of `tests/testSetTheory/zfc_axioms_exact.txt`). Not done yet,
-  in this order: (1) `EmptySet` is still a declared constant, and should be a definition
-  with evidence; (2) tests and theories still import through `SetTheory`: point them at the
-  module that defines each name, then drop the re-exports; (3) `Infinite` is declared
-  with no definition, so nothing connects it to Infinity and "there is an infinite set"
-  cannot be proved yet: that waits for a definition of `Infinite`. (`Use` choosing ZFC
-  alone or the naive layer was the second of the four; it is done, see "`Use` chooses
-  theories".)
-- **ZFC first** (owner, 2026-11-29: "Focus for now on getting a working ZFC module before
-  putting any effort into expanding the naive module."). The follow-ups above wait.
-  ZFC now has a standing suite: nine theorems in `tests/testZFC/zfc_theorems.txt`, proved
-  from the axioms in `In` and `=` alone, which between them cite all nine axioms.
-  The file begins `Use ZFC.`, and `pytest_tests/test_zfc_proofs.py` checks the theorems in the
-  environment that gives (the logic backend and ZFC, `Theories.theory_environment(["ZFC"])`)
-  and nothing else; it checks that each becomes a
-  rule with only the premises it was proved from, and can be cited by a later proof; breaks
-  each proof 62 ways (the axiom it cites, the statement of that axiom, a witness, a cited
-  line) and requires the refusal at the broken line; checks that each axiom is needed by
-  some theorem; and checks that ZFC alone refuses `Set property`, `EmptySet`, `Union`,
-  `PowerSet`, "is in", `∈` and "is a subset of". A proof file selects ZFC with `Use ZFC.`
-  (owner, 2026-11-30; see "`Use` chooses theories"), `tests/testZFC` is one of the runner's
-  enforced directories, and `tests/testZFC/zfc_alone_refuses.txt` holds eleven proofs that
-  a file that uses ZFC alone refuses. Found on the way: (1) the shorthand `Let S be such a set. (Existence from L)` makes the witness's
-  characterization a premise of the whole proof, even from a subproof that has closed, so a
-  theorem proved with it is promoted with a spurious premise, and the shorthand cannot be
-  used inside a Universal Generalization that mentions the generalized constant; the ZFC
-  theorems declare the witness with `Let S be an object. (Declare)` and use Existential
-  Elimination. (2) ZFC alone reads a declaration phrase it does not know as a plain
-  declaration and drops what the phrase says: `Let A be a nonempty set.` declares `A` and
-  gives no fact that `A` has a member. That is safe, since no fact is gained, but the line
-  that needed the fact is refused because there is nothing for it to cite.
-- **Axioms are cited by name only** (owner, 2026-10-30). Restating Pairing, Union,
-  Power Set or Infinity with `(Axiom)` is refused, with the name to cite. This
-  needed a kernel change: an empty axiom list meant "any formula may be an
-  axiom", so a theory can now close its list (`TheoryEnvironment.axioms_closed`,
-  carried through `ElaboratedEntries`, `Proof` and `ProofValidator`); set theory
-  lists none and closes it. `SET_AXIOMS` stays as the four formulas the named rules
-  accept. Tests: `test_closed_axiom_list.py`, `tests/testSetTheory/axioms_cited_by_name.txt`.
-- **Extensionality, Foundation, Choice** (PR #160 fixed unsound shape-based
-  acceptance): each rule accepts its canonical sentence up to bound-variable
-  renaming and no other. Extensionality takes the biconditional either way round;
-  Foundation uses the existence-of-a-member antecedent (the alternate form was
-  dropped at the owner's request); Choice is Zermelo's form (owner-approved).
-  Tests: `test_zfc_axiom_rules.py`, `tests/testSetTheory/zfc_axioms_exact.txt`.
-- **Set property:** the membership characterization and an explicitly matching
-  instance decide the inference; the checker never guesses the target term.
-  Equality replacement is an explicit `Substitution` step; no equality mode for
-  `Set property` is planned ([#69](https://github.com/axiomtutor/SyLoPy/issues/69)).
-- **Defining property:** `Let Y be a set with defining property P. (Declaration)`
-  needs a declared unary predicate `P`, records `defining_property=P` and
-  generates `forall u, (In(u, Y) iff P(u))`. A set declared with no
-  characterization has no property for `Set property` to use.
-- **Typed unary functions:** `Let f: X -> Y be a unary function.` records
-  `domain=X`, `codomain=Y` (both sets already declared). No rule reads them
-  (question 7 of the plan).
-- **Set-operation terms:** `A union B`, `A intersection B`, `A cross B`,
-  `pair(a, b)` and `the power set of A` lower to declared function symbols, not
-  hidden kernel operations. A declared symbol means nothing until defined: only
-  `Union`, `Intersection` and `PowerSet` have definitions; `CartesianProduct` and
-  `Pair` have none. Difference and complement are not declared. J36 adds nested
-  operands, left association for chains of one operation, and explicit parentheses
-  for mixed operations and longer Cartesian-product chains.
-- **Definitions** (owner, 2026-11-09; `source/Definitions.py`, serving every theory):
-  a definition checks that the thing exists, names it and adds no axiom. A
-  `Definition` is a symbol, its sentence and, for a symbol that names a thing, the
-  claim that there is one with its evidence: an axiom (`ByRule`) or a proof from
-  the axioms (`ByProof`). A theory registers it (`definition_rules`,
-  `definition_declarations`, `definition_titles`); a proof cites it by title, for
-  its sentence and nothing else; the kernel sees an ordinary zero-premise rule.
-  Union's evidence is a proof from Pairing and Union, intersection's is
-  Separation, the power set's is Power Set. A set is defined by a property only if
-  a set bounds it or an axiom or a proof says there is one; "the objects that are
-  not members of A" is a predicate, not a set. `x is in A union B` is the atom
-  `In(x, Union(A, B))`; the definition is the step to the disjunction. A proof may
-  not declare `Union`, `Intersection`, `PowerSet`, `CartesianProduct`, `Pair` or
-  `In` again. Open: a proof may declare lower-case `pair`, `cross` or `union` as a
-  function of its own; `pair(a, b)` and `A cross B` still read as the built-ins,
-  while `union(A, B)` is the proof's own and gets no definition. Decide whether a
-  spelling the parser maps to an operation should be refused as a declared name
-  (question 8). Coverage: `test_definitions.py` (the facility, on a toy algebra
-  theory), `test_set_operation_definitions.py`, `tests/testSetTheory/set_operation_definitions.txt`.
-- **Infinity and finite semantics:** `A is finite`, `A is infinite`, `Finite(A)`,
-  `Infinite(A)`, typed finite/infinite and bijection declarations,
-  `Bijection(f, A, B)`, finite/infinite transfer across a bijection;
-  `Cardinality(A, n)` with integer arithmetic for finite cardinal operations,
-  transfer under bijections and closure for subsets, unions, products and power
-  sets. Python integers stay metadata, not object-language variables.
-- **Witnesses:** `Existence from L` names a witness from an existing existential
-  through the ordinary scoped declaration path; an axiom citation itself introduces
-  none. The older direct Pairing-witness form remains for compatibility and must
-  not be extended to other axioms.
-
-### WLOG
-
-Equality-case replay ([PR #63](https://github.com/axiomtutor/SyLoPy/pull/63), fixes
-in [#86](https://github.com/axiomtutor/SyLoPy/pull/86) and
-[#110](https://github.com/axiomtutor/SyLoPy/pull/110)): the cited line is a
-disjunction and the WLOG formula one of its disjuncts. The validator checks the
-selected case, then transforms and revalidates the rest of the block for every
-alternative, remapping citations without mutating the original proof. Arbitrary
-properties are supported (owner, 2026-10-30): alternatives align structurally
-under a declared one-to-one constant-name exchange, and `_UnsafeSubstitution` is
-the capture guard. An outside citation needs a visible counterpart unless the
-exchange leaves the cited fact invariant (up to commutative `and`/`or` order).
-Nested case blocks are included. Tests cover three alternatives, a middle
-disjunct and undeclared exchange names. Do not weaken the negative replay tests.
-
-### Mutatis mutandis
-
-Three stages (stage 1 [PR #121](https://github.com/axiomtutor/SyLoPy/pull/121);
-stages 2 and 3 approved by the owner on 2026-10-24). The rule repeats a derived
-line's argument with names replaced, and the checker expands and validates the
-repeat like any other line instead of trusting a new inference rule, so a wrong
-alignment can only make it refuse a line, never accept a false one.
-
-1. A name is replaced by a name.
-2. A name is replaced by a variable-free term (so nothing captures it); the
-   replacement is simultaneous and a replacement term is not replaced again.
-3. A predicate or function symbol is replaced by another of the same arity,
-   everywhere; two may be exchanged. `=`, the connectives and the quantifiers are
-   never replaced. There is no table of corresponding rules: a rule that reads a
-   relation's declaration reads the new relation's, and a rule about one symbol
-   (`Set property` about `In`) refuses another predicate.
-
-`B` repeats that line and its attached subproofs; `A to B` also needs a visible
-counterpart for A (checked, not repeated); lines between are not replayed. A cited
-line that mentions a replaced name or symbol is replaced by the earliest visible
-line that says the same of the new one. Premises, assumptions, witness lines,
-axiom citations, structure declarations and unsupported justifications cannot be
-repeated.
-
-**Substitution guard:** the substitution helpers (`_substitute_constants_in_term`,
-`_substitute_constants_in_formula`, shared with WLOG) refuse a replacement term
-containing a variable (`_UnsafeSubstitution`), as captured under a quantifier or
-free anywhere else; both rules report an ordinary refusal at the line and a
-promoted theorem is not citable at such an instance. Binder matching is strict:
-no alpha-renaming, and no quantifier-rule side condition changed. No proof text
-reaches the guard, so `test_substitution_guard.py` calls it directly, with
-`_mm_align` (or WLOG's substitution) taken away. Details: `docs/PROOF_FILE_FORMAT.md`,
-`test_mutatis_mutandis.py`, `test_mutatis_mutandis_reasons.py`.
-
-Neither designed nor approved (owner decision first): replacing a compound term as
-a whole; repeating a closed block of several lines (so the second case of a proof
-by cases cannot be written by repeating the first; 11 of the 13 Disjunction
-Elimination lines in the corpus have two same-shaped blocks); counterpart lines
-that differ by the symmetry of `=` or `<->`.
-
-### Number theory and discrete mathematics
-
-Authorized by the owner: "Implement this module and create reasonable axioms. For
-example, axioms about 0, 1, addition, multiplication, division. The number theory
-module should supply definitions of divisibility, prime, congruence." The work is
-retained; new implementation is deferred while set theory is the priority, and J35
-is paused, not cancelled.
-
-- Number theory is integers, divisibility, primes and related properties,
-  separate from arithmetic foundations (Peano, Robinson). It supplies only its
-  documented divisibility and integer-operation laws. Check the header of
-  `source/NumberTheory.py` and [#98](https://github.com/axiomtutor/SyLoPy/issues/98)
-  before writing a proof that seems to need another law; do not add axioms in an
-  example-writing task. A successor function belongs to arithmetic foundations:
-  do not propose a `Succ` axiom for a divisibility proof.
-- **A relation on X is a subset of X × X** (owner, 2026-10-29; settled
-  [#136](https://github.com/axiomtutor/SyLoPy/issues/136) as no defect).
-  `Let R be a relation on X` states `forall x, forall y, (R(x, y) -> (In(x, X) and
-  In(y, X)))` as a formula of its line (sugar: `DiscreteMath.relation_subset_formula`),
-  the predicate-language reading of `R ⊆ X × X` (there are no pair terms yet). The
-  rules that start from a fact `R(a, b)` (symmetry, antisymmetry, asymmetry,
-  transitivity) read the declared property and need no membership premise; those
-  that start from membership (reflexivity, irreflexivity, totality) need the
-  declared carrier (`test_relation_subset_semantics.py`). Costs: longer
-  declaration bundles and Mutatis mutandis messages, and repeating an argument for
-  another relation needs it on the same carrier. A two-variable Universal Modus
-  Ponens would shorten derivations; nobody has asked. Tests:
-  `tests/testDiscreteMath/relation_subset.txt`, `test_relation_subset_sugar.py`.
-- Relation declarations and their metadata respect nested and sibling scopes
-  (`test_relation_scope_rules.py`, `test_rule_context_declarations.py`).
-- `Let n be a natural number` adds the formula `Nat(n)`; it is not refinement-type
-  checking and infers no other type facts.
-
-### Theorems and promotion
-
-Promotion carries the checked proof's hypotheses, nonstandard rules and axioms. An
-explicit conclusion must be derived at top level; generalized names must be
-declared at top level; structural declaration facts not stated as formulas cannot
-silently become theorem assumptions. A premise-carrying theorem is cited by title
-and premise lines. Tests: `test_hypotheses_and_promotion.py`,
-`test_promotion_requirements.py`, `test_rule_configuration_identity.py`,
-`test_theorem_surface_citations.py`.
-
-A theorem is local to its file, except that a file may `Use` another and cite its
-theorems by title (owner, 2026-11-20; Owner decisions). The checker never checks a
-file because another cites it (`test_use_file.py`, enforced examples
-`tests/testSetTheory/use_file_base.txt` and `use_file_cites.txt`).
-
-Passing adversarial audits are marked `extended` and excluded from the default
-runs; run them with `pytest --extended`, `pytest -m extended` or
-`./run_tests.sh --extended`.
-
-**Uniqueness:** the arbitrary object c and the equality target d must be distinct
-constants; c must be genuinely arbitrary: absent from the existence line and every
-hypothesis in force, and not constrained by declaration metadata. Refusals name
-the condition. Tests: `test_uniqueness_rule.py`, `tests/testProofs/uniqueness_red_team.txt`.
-
-Decided by the owner on 2026-10-31 (he agreed with both recommendations):
-
-- A witness named by a top-level `Existence from L` is a fixed existential
-  witness, not a default generalized parameter; its defining formula stays a
-  premise of the promoted theorem. Ordinary top-level object declarations still
-  generalize (`test_existence_witness_is_not_a_default_generalized_parameter`).
-- Promoting theorems over declared relation symbols (a theorem about any
-  equivalence relation) generalizes the relation symbol and carries the source
-  relation's carrier and property metadata as citation requirements: the citing
-  declarations must provide the matching carrier and at least the declared
-  properties. It fits the sugar principle (declarations state properties as
-  formulas, so a promoted theorem carries them as premises) and is the mechanism
-  "any group" needs later. The first build was unsound: premises stayed about the
-  theorem's own relation (so a plain `S` was proved symmetric from facts about
-  `R`), and a compound carrier (`A union B`) was compared uninstantiated. Fixed:
-  premises are instantiated as the conclusion is, and a carrier must be
-  instantiated by a name. Pinned by `tests/testDiscreteMath/promoted_relation_theorems.txt`
-  (each invalid proof has a valid twin) and `test_promoted_relation_theorems.py`.
-  Known limit, not a soundness issue: only the conclusion determines the carrier a
-  citation instantiates, so a theorem whose conclusion does not mention its
-  carrier `X` is citable only for a relation on a set named `X`.
-
-## Remaining work
-
-These are directions, not an automatically authorized feature queue. Set
-theory is the current development priority; close set-theory correctness,
-proof-pattern, and coverage gaps before starting new work in another theory.
-Prefer small, independently testable increments; check the current issues, PRs,
-and collaboration handoff before starting.
-
-1. **Deferred: #98 divisibility proofs (J35).** The four candidate laws are in
-   `INT_AXIOMS`; J35 keeps the requested proof coverage and is paused until set
-   theory is considered fully functional. The number-theory authorization stands;
-   no new number-theory work is in this phase, broader arithmetic needs a separate
-   scoped decision, and no successor-based axiom was added (prime and congruence
-   vocabulary stay implemented).
-2. **Done, described under Current feature status:** the finite/infinite semantics
-   (cardinal values are metatheoretic nonnegative integers, not object-language
-   terms), promotion over relation symbols and declared structure, and symbolic
-   defining properties with exact WLOG and Mutatis replay coverage.
-3. **Optional coverage, not a correctness blocker:** standalone J33/J34 target
-   fixtures for arbitrary-property WLOG and closed `(Axiom)`; more informational
-   set-theory examples (no duplicated fixtures, and no changed expected outcome to
-   hide a failure).
-4. **Keep README and `docs/PROOF_FILE_FORMAT.md` synchronized** with new syntax,
-   suites, declaration behavior and verification commands.
-(Numbers 5 to 7 are gone; the other items keep their numbers because other documents cite them.)
-8. **Set-operation definitions: what is left.**
-   (a) Done (J37, #198): every
-   membership phrase reads as the membership atom (or its negation), including the
-   former union/intersection expansions and the contains/member/element-of variants.
-   The English union/intersection phrases are set terms; their definitions provide
-   the disjunction/conjunction. Identity phrases read as equations. The new set-in
-   and set-contains phrases are subset relations.
-   (b) The ordered pair and the Cartesian product: the ordered pair is
-   `{{a}, {a, b}}` in the backend with readable syntax for it, its property
-   `(a, b) = (c, d) iff a = c and b = d` is a theorem, and the abstract `Pair` goes
-   away (owner, 2026-11-09). That needs the singleton and the unordered pair as
-   terms (each a definition, with the Axiom of pairing as its evidence), and then
-   the product, a set of pairs bounded by Separation over a power set.
-   (c) A function symbol defined by an equation (`Double(n) = m iff m = Plus(n, n)`)
-   is supported: the facility reads off what must be shown, that exactly one thing
-   is the value, so "the identity of G" needs no special form. No set-theory
-   definition has that shape yet.
-   (d) A definition whose evidence cites an earlier definition, or needs what it
-   says: the evidence is checked in the theory without any definition's rule
-   today. It may mention the symbols that earlier definitions declared. The form
-   in (g) needs nothing of this kind: its argument never looks at the property.
-   (e) A proof file cannot define a symbol of its own; a theory registers its
-   definitions in Python.
-   (f) Unicode symbols (`∈`, `⊆`, `∪`, `∩`, `∀`, `∃`, `→`, `↔`, `¬`) as input,
-   which the owner accepted on 2026-11-09. Not started.
-   (g) Terms that exist only under a condition (owner, 2026-11-18, under Owner
-   decisions below): a definition form for "the unique thing with this property,
-   and the empty set otherwise". Its existence claim holds by cases for any values
-   of the parameters, so it is a definition in the facility's sense. Built:
-   `unique_or_default_definition` in `source/Definitions.py` writes the sentence
-   and generates the evidence, which the facility checks like any other (no
-   kernel change), and `pytest_tests/test_unique_or_default_definitions.py` tests
-   it against every small finite model and through the whole pipeline, on a toy
-   theory and on set theory. Not built: its uses. `f(x)` for a set of ordered
-   pairs `f` (after (b)), and `sup`, `inf`, `max` and `min` of the corpus's order
-   theory (after that theory's predicates are registered as definitions). The
-   facts a proof uses of each term, such as that `sup(X)` is `a` when `a` is a
-   supremum of `X`, are proved once per term in the corpus.
-9. **Kernel: introducing a conjunction of three or more lines.**
-   `ConjunctionIntroduction` has `premise_arity = 2`, so through the validator it
-   combines exactly two lines, and `A and B and C` (which the parser reads as one
-   conjunction of three, not `(A and B) and C`) cannot be derived from `A`, `B` and
-   `C`: there is no rule that regroups it either. A proof can use such a conjunction
-   (`Conjunction Elimination` works) but only state it as a premise or assumption.
-   This affects any sentence with a three-way `and`, for example the form of the
-   Axiom of choice. Candidate fix: let a rule's arity depend on the formula it
-   justifies (a conjunction of n introduces from n lines); the rule's `applies`
-   already checks any number of lines. Not started.
-10. **Files that use files: what is left.** Built (owner, 2026-11-20): `Use NAME.`
-    in a file of several proofs lets its proofs cite the theorems of the file NAME
-    next to it, when the same run has checked that file earlier and it passed; and
-    saved results (`--saved-results`, `source/SavedChecks.py`): a file that passed
-    is saved under a key made of its text, the keys of the files it uses and the
-    checker, so a later run does not check it again while none of those changed.
-    Not built, each its own decision: (a) reading the corpus's own entries
-    (`# Axiom N:`, `# Definition N.`, `# Theorem N.`), so that the files of
-    `SetTheoryCorpus/` are checked and their theorems cited. Built (owner,
-    2026-11-30): `Use` choosing the theory environment (see "`Use` chooses theories").
-    The owner asked on 2026-11-21 that the corpus be developed first (Current status),
-    so (a) is not next; The plan gives it its place.
+2. **Where does a definition's existence proof go in a corpus file?**
+   Options: in a block under the definition header; or in a theorem before the
+   definition, with the definition citing that theorem.
+   Recommendation: prove existence first, then cite it in the definition.
 
 ## Owner decisions
 
-The owner answered the earlier approval list on 2026-10-30, and the two items
-he asked to have explained (promotion over relation symbols, the witness policy)
-on 2026-10-31.
+Recorded 2026-12-01:
 
-Approved work of 2026-10-30 (all implemented; see Current feature status): retiring
-generic `(Axiom)` citations for the four set axioms; arbitrary-property WLOG
-(optional standalone fixtures archived as J33); declared function symbols and set
-operations as terms (typed unary declarations and the documented term forms;
-broader declared-symbol and API design stays under the owner's guidance);
-symbolic defining properties; the broader Infinity/finite-set semantics; and
-promotion over relation symbols and their declared structure.
+- **Corpus axiom entries define axioms.** This is the general rule for modules,
+  not only ZFC.
+- **Set operations belong in the corpus.** ZFC operations are corpus-defined;
+  naive set theory is expected to follow the same direction.
+- **Integer order does not need a separate module.** Integer-order behavior
+  belongs in an integer module. Otherwise, general order theory is the model.
+  A separate module may still be justified later, but is not the current plan.
+- **Corpus corrections are owner-reviewed as encountered.** Claude/agents
+  should ask about concrete issues that appear to need correction or completion.
+- **Operation spellings are not declarations.** Lower-case names that collide
+  with recognized parser syntax, such as `union`, `cross`, or `pair`, must be
+  refused when declared rather than silently interpreted as another symbol.
+- **Typed function, partition, and recursive set declarations have syntax to
+  add.** A typed function declares its domain and range; a partition declares
+  the set it partitions; a set of sets uses recursive types, for example
+  `set of set of integer`.
+- **Parser dispatch issue #144 is implemented and authorized.** Premises and
+  ordinary proof lines already use the shared `_parse_surface_expression`
+  dispatch; focused contract tests preserve that behavior.
+- **J35 and issue #98 remain deferred.** Number-theory work does not resume.
+- **The corpus reader waits for corpus development.** It is not implemented
+  until the owner has implemented more corpus entries.
 
-Current implementation direction:
+## Architectural invariants
 
-- `=` and `<->` counterpart matching in replay is now symmetry-sensitive.
-- Closed multi-line Mutatis range replay is implemented for ordinary derived
-  lines: the replay transforms the full closed suffix after the start counterpart
-  check, remaps internal citations, and rejects unsafe substitutions and missing
-  outside counterparts. Assumptions, declarations, premises, and standalone
-  subproof blocks remain excluded rather than being replayed as new inference.
-- Major theory modules such as abstract algebra or topology: later, not now.
-- Changing the witness-generalization policy: no change (decided 2026-10-31).
-- Definitions (owner, 2026-11-09): a definition checks that the thing exists,
-  names it, and adds no axiom; a set has a defining property and its elements are
-  the objects that satisfy it, so `x is in A union B` is a membership of its own
-  and not the disjunction; a set may be defined by a property only if a set bounds
-  it or an axiom or a proof says there is one, and any other property is defined
-  as a property; the mechanism works in every theory module (algebra's cyclic
-  group, say), and implementing it as rules is fine; the ordered pair is
-  `{{a}, {a, b}}` with readable syntax; Unicode symbols are accepted as input.
-  Open: whether the set operations are eventually defined in the corpus
-  (`SetTheoryCorpus/`) from the axioms, rather than as entries of the module.
-- Corpus organization and functions (owner, 2026-11-15): the files of
-  `SetTheoryCorpus/` are organized by dependency, so that a file `Use`s only
-  earlier files (the axioms, then order theory, then the ordinals), and the
-  owner allowed the files to be reordered and organized freely. There is no
-  separate metatheory notion of function: a function is a set of ordered pairs,
-  a relation on P is a subset of the Cartesian product of P with itself with
-  `x < y` as notation for membership of the pair, and an operation such as the
-  identity function on a set X is a definition with an existence proof written
-  in the corpus, not in Python. The corpus README and files follow this. Open:
-  the Python theory registered as `order theory` (the integer order,
-  `source/OrderTheory.py`) has the same words as the corpus file
-  `OrderTheory.txt` (partial orders in general); renaming the Python theory, for
-  example to `integer order`, is proposed and not decided.
-- Kernel override (owner, 2026-11-18): the override recorded on 2026-11-01
-  (the agent then called "Copilot/this agent" may implement or fix Claude-owned
-  kernel code in the current workstream) does not include ChatGPT. ChatGPT does
-  not edit `source/ProofLogic.py` or `source/ProofJustification.py`; a kernel
-  defect is a finding with `Owner: Claude` (`AGENT_COLLABORATION.md`).
-- Terms that exist only under a condition (owner, 2026-11-18, "Let's use option
-  1"): a term such as `f(x)`, `sup(X)` or `max(X)` always names something. It is
-  the unique thing with the stated property when there is exactly one such thing,
-  and the empty set otherwise. As on paper, a proof uses a property of the term
-  only after it has shown that the condition holds; the corpus proves once, for
-  each such term, the fact that gets used (if a is a supremum of X, then `sup(X)`
-  is a). The alternative, accepting a term only on a line that has established
-  its condition, was not chosen. Not built yet (Remaining work, item 8(g)).
-- Corpus Definition 4 (owner, 2026-11-18): `max(X)` and `min(X)` denote the
-  greatest and the least element of X, not a maximal or a minimal element, which
-  need not be unique; the earlier text was a mistake in the owner's definitions.
-  Fixed in `SetTheoryCorpus/OrderTheory.txt`, together with the typo "denoteed"
-  on the infimum line.
-- Using another file (owner, 2026-11-20): "Yes one file should be able to use
-  another file. However, don't check files just because they're cited. It's the
-  user's obligation to check each file cited." Built: a file of several proofs
-  begins with `Use NAME.` lines, and its proofs cite the theorems of the file next
-  to it that NAME names, by title, when the same run has checked that file earlier
-  and it passed (`check_files` and `run` in `source/validate_all_proofs.py`).
-  Nothing is checked because it is cited, `Use` is not transitive, and a title
-  that would make a citation ambiguous is refused. A `Use` line that names neither
-  a theory nor a file is now refused; multi-proof files ignored such lines before.
-- Saved results (owner, 2026-11-20, on the idea that a file checked once need not be
-  checked again: "I'm not sure how you'd do it, but I like the idea that once
-  something is checked it doesn't need to be checked again."): built, with the
-  mechanics left to the agent. A file that passed is saved under a key made of its
-  text, the keys of the files it uses and a digest of the checker, so a change to a
-  file, to a file below it or to the checker means it is checked again. It is off
-  unless asked for (`--saved-results`), so the test suite and CI check everything,
-  and a saved result is trusted as far as the checker's own files are
-  (`docs/PROOF_FILE_FORMAT.md`, "Saved results"). A cited file counts as checked
-  when a saved result is for its present text; a file is still never checked
-  because it is cited. Not built: Remaining work, item 10(a).
-- Corpus first (owner, 2026-11-21, when Claude proposed building the reading of the
-  corpus's own entries next): "I'm not sure that's the right next move. Seems like we
-  should develop the corpus more first, no?" Claude agreed: the corpus is developed
-  first, and the checker work follows the entries (The plan, part 1 and 2). Who writes
-  the entries was asked on 2026-11-22 and is open.
-- Names of the singleton and the unordered pair, and the identity phrases (owner, on
-  #168, 2026-11-17): `"A is the union of B and C" should be read as "A = Union(B,C)".
-  Your names are good.` The names are `Singleton` and `UnorderedPair`. The jobs J37 and
-  J42 carry both; J37 gives the intersection the same rule as the union, which is
-  Claude's extension of what the owner said.
-- Findings #169, #170 and #171 (owner, 2026-11-23, comments on the issues): on #169,
-  "Decide s declaration by what follows `are`." (read as "a declaration"), the issue's
-  suggested direction: a rule, not a word list; on #170, "Agreed", to its suggested
-  direction (recipes for `proposition`, `strict order` and `bijection from A to B`); on
-  #171, "Confirmed.", to the request that `a nonempty set` and `a family of subsets of A`
-  state their facts. The jobs are J44, J45 and J46. The typed function, `a partition of A`
-  and `a set of sets` were not part of the confirmation (question 7).
-- `Use` chooses theories (owner, 2026-11-30, answering whether only `Use ZFC.` should
-  restrict a file or every `Use <theory>.` should select that theory with what it imports):
-  "(B), using something pulls it and its dependencies in, and you can use multiple modules
-  at the same time." Built: `source/Theories.py` lists the theories, the names a `Use` line
-  gives them and what each is built on (ZFC; set theory on ZFC; number theory on set
-  theory; order theory on number theory; discrete math on set theory), and
-  `Theories.theory_environment` gives the logic backend with the chosen theories on it.
-  `validate_all_proofs.file_theories` finds what a file's `Use` lines pull in, through the
-  files they name. A file with no `Use` line is checked as it always was, with every theory;
-  a file with some is checked with their theories and no resource besides, so files that
-  named a theory before (`Use set theory.`, `Use discrete math.`) are now held to it, and
-  all of them still pass. Discrete math is built on set theory, though its own module does
-  not say so, because its proofs say that something is in a set. Not changed: the directive
-  of a file of one proof (`Use discrete math.`) still selects nothing.
+- Elaboration owns source syntax, lexical context, and lowering.
+- The kernel independently owns proof validation, scopes, and rules.
+- Every fact used by validation must be represented as a premise, hypothesis,
+  ordinary formula, or declaration metadata.
+- Universal Generalization, Existential Elimination, Uniqueness, and theorem
+  promotion must respect hypotheses and declaration structure.
+- Substitution and schema rules must reject capture and ambiguous bindings.
+- Rule authorization compares rule identity and configuration.
+- A specialized rule must remain strict even if a parser surface syntax makes
+  the rule convenient to cite.
 
-## Owner approval required — do not start without approval
+## Verification
 
-- Adding major theory modules such as abstract algebra or topology (later).
+```bash
+./run_tests.sh
+./run_tests.sh --suite extended
+./run_tests.sh --suite all
+./run_tests.sh --list-suites
+```
 
-## Contributor workflow
-
-- Run `./run_tests.sh`; use `./run_tests.sh --list-suites` to discover suites
-  and `./run_tests.sh --suite NAME --verbose` to focus a run.
-  `./run_tests.sh --saved-results` skips the fixture files that an earlier run checked
-  when nothing they depend on has changed. It is off by default and in CI, so a
-  report of a tested commit never rests on it.
-- Add parser expectations to `parse_oracle/` with the intended plain-logic
-  reading written independently of the parser. Keep malformed-input rejection
-  cases.
-- The enforced proof fixtures are the correctness floor. Informational fixtures
-  need a corresponding pytest test that reports every unexpected result.
-- A negative proof must be refused for the condition named by its title, not
-  because of a parsing, declaration, or scope mistake.
-- Report the tested commit and actual CI results. Do not claim test totals,
-  coverage, or fixture counts from an uninspected run.
+Do not maintain test totals in this file. They depend on the exact commit and
+should be reported from a fresh run or CI log.
