@@ -9,6 +9,9 @@ others), so this confirms that the full file validates and that each stated
 
 from pathlib import Path
 
+import SyLoPy.source.ProofParser as pp
+import SyLoPy.source.ProofLogic as pl
+
 from .support import mp
 
 
@@ -35,3 +38,16 @@ def test_basic_theorems_have_titles_matching_their_content():
     # "unparseable, skip the cross-check" (see _stated_conclusion_from).
     for case in cases:
         assert case.stated_conclusion is not None, f"proof {case.number}'s 'then' line didn't parse"
+
+
+def test_conjunction_introduction_accepts_three_cited_facts():
+    entries, _raw = pp.parse_proof_text(
+        "1. Let a be any object, P, Q, R be predicates. (Declaration)\n"
+        "2. P(a). (Premise)\n"
+        "3. Q(a). (Premise)\n"
+        "4. R(a). (Premise)\n"
+        "5. P(a) and Q(a) and R(a). "
+        "(Conjunction Introduction from 2, 3, 4)\n"
+    )
+    ok, error = pl.Proof(entries).check_detailed()
+    assert ok, error

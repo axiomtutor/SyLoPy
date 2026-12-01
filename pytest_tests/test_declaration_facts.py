@@ -312,7 +312,7 @@ def test_a_family_declared_after_its_carrier_can_use_that_carrier():
     )
 
 
-def test_the_other_issue_171_descriptors_remain_unimplemented():
+def test_issue_171_typed_functions_partitions_and_sets_of_sets_are_recorded():
     typed_entries, _ = pp.parse_proof_text(
         "1. Let A, B be sets, f: A -> B be a unary function. (Declaration)\n"
     )
@@ -327,9 +327,27 @@ def test_the_other_issue_171_descriptors_remain_unimplemented():
     other_entries, _ = pp.parse_proof_text(
         "1. Let A be a set, P be a partition of A, F be a set of sets. (Declaration)\n"
     )
-    assert other_entries[0][1] is None
+    assert isinstance(other_entries[0][1], list)
+    assert len(other_entries[0][1]) == 3
     other_declarations = {d.name: d for d in other_entries[0][2][1]}
-    for name in ("P", "F"):
-        declaration = other_declarations[name]
-        assert declaration.kind == pl.DeclarationKind.OBJECT
-        assert not declaration.metadata
+    partition = other_declarations["P"]
+    assert partition.kind == pl.DeclarationKind.OBJECT
+    assert dict(partition.metadata)["carrier"] == "A"
+
+    set_of_sets = other_declarations["F"]
+    assert set_of_sets.kind == pl.DeclarationKind.OBJECT
+    assert dict(set_of_sets.metadata)["element_type"] == "set"
+    assert pl.Proof(other_entries).check()[0]
+
+
+def test_recursive_set_type_records_nesting_and_base_type():
+    entries, _ = pp.parse_proof_text(
+        "1. Let F be a set of set of integer. (Declaration)\n"
+    )
+    declaration = entries[0][2][1][0]
+    assert declaration.kind == pl.DeclarationKind.OBJECT
+    assert dict(declaration.metadata) == {
+        "element_type": "set",
+        "nesting": 2,
+        "base_type": "integer",
+    }

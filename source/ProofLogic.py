@@ -1220,20 +1220,15 @@ class ConjunctionIntroductionRule(InferenceRule):
         2. not A (Premise)
         3. A and not A (Conjunction Introduction from 1, 2)
 
-    Note: `applies` itself is written generically -- it checks `phi`'s
-    conjuncts positionally against however many `candidates` it is given,
-    with no upper bound -- but `premise_arity` is a fixed `2`, and
-    ProofValidator rejects a citation with the wrong number of labels
-    *before* `applies` is ever called (see `ProofValidator._validate_rule`).
-    So in practice, through the validator, this rule can currently only
-    combine exactly two lines per step; `A and B and C` has to be built as
-    `(A and B) and C` rather than cited from three premises in one step.
-    Making `premise_arity` depend on `phi` would lift this restriction, but
-    that changes behavior rather than just readability, so it's left as-is
-    and simply noted here.
+    `applies` itself is written generically -- it checks `phi`'s conjuncts
+    positionally against however many `candidates` it is given, with no upper
+    bound.  The validator therefore uses variable arity so a flat
+    `A and B and C` can be introduced from three cited lines in one step.
+    Existing two-line applications remain unchanged.
     """
     name = "ConjunctionIntroduction"
     premise_arity = 2
+    variable_arity = True
 
     def applies(self, candidates: List[fl.Formula], phi: fl.Formula) -> bool:
         if len(candidates) < 2 or not isinstance(phi, fl.And) or len(phi.conjuncts) != len(candidates):
