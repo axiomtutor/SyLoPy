@@ -345,6 +345,27 @@ def parse_term(s: str, bound_vars=None, environment: Optional[TheoryEnvironment]
     )
 
 
+def try_parse_equality_phrase(text: str, bound_vars: set) -> Optional[SurfaceExpression]:
+    """Read the base-logic equality phrases used after ``are``."""
+    s = re.sub(r"\s+", " ", text.strip().rstrip(".")).strip()
+    match = re.fullmatch(
+        r"([A-Za-z_][A-Za-z0-9_]*)\s+and\s+"
+        r"([A-Za-z_][A-Za-z0-9_]*)\s+are\s+"
+        r"(equal|not equal|different|distinct)",
+        s,
+        flags=re.I,
+    )
+    if match is None:
+        return None
+    left_name, right_name, relation = match.groups()
+    left = parse_term(left_name, set(bound_vars))
+    right = parse_term(right_name, set(bound_vars))
+    formula = fl.Equals(left, right)
+    if relation.lower() != "equal":
+        formula = fl.Not(formula)
+    return SurfaceExpression("core", formula, s)
+
+
 
 def _parse_formula_or_bundle(text: str, environment: Optional[TheoryEnvironment] = None):
     """Parse one formula or a period-separated bundle of formulas.
@@ -372,6 +393,22 @@ def _lower_surface_expression(expression: SurfaceExpression) -> fl.Formula:
         left, right = expression.value
         return st.subset_formula(left, right)
     raise ValueError(f"no core lowering registered for surface expression kind {expression.kind!r}")
+
+
+def _text_is_recognized_formula(text: str, environment: Optional[TheoryEnvironment] = None) -> bool:
+    """Whether the active theories or base grammar read text as a whole formula."""
+    if environment is None:
+        environment = _cached_default_environment()
+    try:
+        expression = _parse_surface_expression(
+            text.strip().rstrip(".").strip(),
+            set(),
+            environment,
+        )
+        _lower_surface_expression(expression)
+        return True
+    except (TypeError, ValueError, ElaborationError):
+        return False
 
 
 def _parse_surface_expression(text: str, bound_vars: Optional[set] = None,
@@ -580,7 +617,10 @@ def split_declaration_clauses(
         if depth == 0:
             sep = next((c for c in _DECLARATION_CLAUSE_SEPARATORS if s.startswith(c, i)), None)
             if (sep == ' and ' and _is_bare_name_list(''.join(buf))
-                    and _text_after_is_declaration_start(s[i + len(sep):])):
+                    and _text_after_is_declaration_start(
+                        s[i + len(sep):],
+                        environment,
+                    )):
                 sep = None  # "X and Y be sets": this "and" joins the names of one clause
             if sep:
                 parts.append(''.join(buf).strip())
@@ -709,6 +749,38 @@ class TypedFunctionDeclarationRecipe:
                     ("domain", clause.domain),
                     ("codomain", clause.codomain),
                 ),
+            )
+            for name in clause.names
+        ]
+        return (1, declarations, [], [])
+
+
+class PropositionDeclarationRecipe:
+    """Recognize propositional-name declarations as zero-arity predicates."""
+
+    name = "proposition"
+
+    def try_match(self, clauses, index):
+        if index >= len(clauses):
+            return None
+        clause = clauses[index]
+        descriptor = re.sub(r"\s+", " ", clause.normalized_descriptor).strip().lower()
+        descriptor = re.sub(r"^(?:a|an|the)\s+", "", descriptor)
+        if descriptor not in {
+            "proposition",
+            "propositions",
+            "statement",
+            "statements",
+            "propositional variable",
+            "propositional variables",
+        }:
+            return None
+        declarations = [
+            pl.Declaration(
+                name=name,
+                kind=pl.DeclarationKind.PREDICATE,
+                arity=0,
+                type_name=clause.descriptor.strip(),
             )
             for name in clause.names
         ]
@@ -945,7 +1017,7 @@ def _split_compound_declaration_items(
             if re.match(
                 r'^[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*$',
                 current,
-            ) and _text_after_is_declaration_start(rest):
+            ) and _text_after_is_declaration_start(rest, environment):
                 buf.append(ch)
                 i += 1
                 continue
@@ -1013,6 +1085,7 @@ def _surface_declaration_from_clause(
     relation_type_aliases = {
         'equivalence relation': ('reflexive', 'symmetric', 'transitive'),
         'equivalence': ('reflexive', 'symmetric', 'transitive'),
+        'strict order': ('irreflexive', 'transitive'),
         'strict partial order': ('irreflexive', 'transitive'),
         'strict poset': ('irreflexive', 'transitive'),
         'partial order': ('reflexive', 'antisymmetric', 'transitive'),
@@ -1116,14 +1189,14 @@ def _parse_surface_declaration_statement_with_environment_impl(
     if such_that:
         declaration_body = body[:such_that.start()].strip().rstrip(',')
         premise_body = body[such_that.end():].strip()
-        for item in _split_compound_declaration_items(declaration_body):
+        for item in _split_compound_declaration_items(declaration_body, environment):
             clauses.append(_surface_declaration_from_clause(item, span))
         for formula in split_top_level(premise_body, ' and '):
             if formula.strip():
                 clauses.append(SurfacePremiseClause(formula.strip(), span))
         return SurfaceDeclarationStatement(clauses, span)
 
-    for item in _split_compound_declaration_items(body):
+    for item in _split_compound_declaration_items(body, environment):
         item = item.strip()
         if (re.search(r'\b(?:be|are)\b', item, re.I)
                 and _reads_as_formula(item, environment)):
