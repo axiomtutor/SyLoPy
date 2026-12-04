@@ -2,7 +2,8 @@
 
 `promote_theorem` turns a checked proof into a rule later proofs may cite. The
 rule has to carry everything the proof stood on, or citing it would be a way to
-use something the citing proof never had (see todos.txt, item 8):
+use something the citing proof never had (see todos.txt, Architectural
+invariants):
 
   * the *conclusion* must be something the proof derived, not a formula the
     caller names;

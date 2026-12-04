@@ -1,4 +1,4 @@
-> **Historical archive.** Originally captured on 2026-10-26 for J0–J25; J26–J30 were added after their PRs merged. J31–J34 were moved from the live tracker on 2026-11-05 with their final dispositions. J35 remains active in `JOBS_FOR_CHATGPT.md` now that its job-entry PR #158 has merged. The detailed job definitions, rules, and verified proof patterns are historical context, not authorization to restart work. For authoritative current guidance, use the [master delegated-job tracker](https://github.com/axiomtutor/SyLoPy/blob/master/JOBS_FOR_CHATGPT.md), [master collaboration guide](https://github.com/axiomtutor/SyLoPy/blob/master/AGENT_COLLABORATION.md), [master TODO ledger](https://github.com/axiomtutor/SyLoPy/blob/master/todos.txt), and current PRs/issues.
+> **Historical archive.** Originally captured on 2026-10-26 for J0–J25; J26–J30 were added after their PRs merged. J31–J34 were moved from the live tracker on 2026-11-05 with their final dispositions. J35 stays in `JOBS_FOR_CHATGPT.md`, deferred. J36 to J46 were moved to the end of this file on 2026-12-03, except the held jobs J38, J40 and J42, which stay in the tracker. The detailed job definitions, rules, and verified proof patterns are historical context, not authorization to restart work. For authoritative current guidance, use the [master delegated-job tracker](https://github.com/axiomtutor/SyLoPy/blob/master/JOBS_FOR_CHATGPT.md), [master collaboration guide](https://github.com/axiomtutor/SyLoPy/blob/master/AGENT_COLLABORATION.md), [master TODO ledger](https://github.com/axiomtutor/SyLoPy/blob/master/todos.txt), and current PRs/issues.
 
 ---
 
@@ -544,3 +544,593 @@ Status: Arbitrary-property WLOG implementation and focused regression coverage a
 **Done when:** every invalid case is refused at its pinned line for its pinned reason, every twin is accepted, each finding has an issue, the PR description says what areas 1 and 5 turned out to accept, and CI passes.
 
 Status: Closed-axiom implementation and focused regression coverage are complete. The standalone red-team fixture expansion remains optional.
+
+---
+
+# Jobs J36–J46 (merged jobs, archived 2026-12-03)
+
+The specifications below left the live tracker after their jobs merged: J36, J37, J39,
+J41 and J43 to J46. J38, J40 and J42 are held and stay in `JOBS_FOR_CHATGPT.md`.
+The text is as it stood in the tracker; the only addition is a "Disposition" line
+under each job's status. The documentation cleanup of 2026-12-01 had cut the J36
+entry and the queue header from the tracker, leaving a fragment of J36 behind; both
+are restored here from commit 1707e46, the last tracker before that cleanup.
+References to `todos.txt` items and questions ("item 8(d)", "question 5", "The plan")
+use the numbering of `todos.txt` before its rewrite of 2026-12-01 and no longer point at
+anything; `git show 1707e46:todos.txt` shows what they meant.
+
+### Active queue: set theory (the tracker's header as of 2026-11-26)
+
+Owner direction of 2026-11-05: set theory is the priority until it is fully
+functional. J36–J43 follow the owner's decisions of 2026-11-09 about definitions,
+which [PR #167](https://github.com/axiomtutor/SyLoPy/pull/167) implements:
+
+- A set has a defining property, and its elements are the objects that satisfy it.
+  `x is in A union B` is a statement of its own, the atom `In(x, Union(A, B))`;
+  that it is `x is in A or x is in B` is what `Definition of union` says, and a proof
+  cites that to get there. Every membership phrase, set displays included, is to be
+  such an atom (J37 now, displays later).
+- A definition checks that the thing exists, names it, and adds no axiom. #167 adds
+  `source/Definitions.py`, the facility, and three set definitions: `Definition of
+  union`, `Definition of intersection`, `Definition of power set`. Each is an entry of
+  `SET_DEFINITIONS` in `source/SetTheory.py`, made by `set_definition(title, symbol,
+  parameters, defining_property, evidence)`. The evidence is an axiom rule (`ByRule`)
+  or a proof from the axioms (`ByProof`); the facility reads off what it has to show,
+  that some set has exactly those members, and checks it. Adding an entry declares its
+  symbol, makes `(Definition of …)` citable and gives the proof its sentence; no other
+  file has to change. Read the docstring of `source/Definitions.py`, the section
+  "Definitions of the declared set operations" of `source/SetTheory.py` and
+  `pytest_tests/test_set_operation_definitions.py` first.
+- The ordered pair will be `{{a}, {a, b}}` with readable syntax. The abstract `Pair`
+  and `CartesianProduct` are declared and not defined until then.
+- Symbols (`∈`, `∪`, `∀`, …) are accepted as input by the owner (J41).
+
+The "Today" entries were produced by running `pp.parse_formula` and the checker at
+commit 742d2d3 of #167; re-run a row before relying on it and report any that no
+longer holds.
+
+Queue state (2026-11-26): J36, J37, J41, J43, J44, J45 and J46 are merged (see Completed jobs); no ChatGPT
+pull request is open. Left: J39, and J38, J42 and J40, which the owner holds until the corpus
+decides whether the set operations are defined in the corpus or in Python (`todos.txt`, The
+plan, part 3 and question 4), because they add definitions to the Python module. The owner
+directed on 2026-11-21 that the corpus (`SetTheoryCorpus/`) is developed first.
+
+Dependencies: every job needs #167 merged, because its fixtures cite the definitions
+(it has). J36, J41, J43, J44, J45 and J46 need nothing else. J37, J38 and J39 need J36.
+J42 needs J38, and J40 needs J38 and J39. J38 and J42 both change the tests that pin
+the list of definitions, so they must not run together, and J44, J45 and J46 change the
+same declaration code and recipes, so they must not run together either. Start the jobs
+that are unblocked in this order, within the limit of three open PRs: J39, J38, J42,
+J40 (J38, J42 and J40 are on hold, above). A job starts only after the PR that adds it has
+merged, as below.
+
+### J36 — Nested set-operation terms
+
+**Goal:** A set-operation term may contain other terms, so that the laws of set
+algebra can be written in proof text. `try_parse_set_term` (`source/SetTheory.py`;
+the set theory's `term_parsers` entry, also called by every set phrase) reads only a
+bare name, `∅` or `the empty set`, `X union Y`, `X intersection Y`, `X cross Y`,
+`the power set of X` and `pair(x, y)`, all with bare names as operands.
+
+| Surface text | Today | Reads |
+| --- | --- | --- |
+| `x is in A union B union C` | refused: "Unrecognized formula syntax" | `In(x, Union(Union(A, B), C))` |
+| `x is in (A union B) intersection C` | refused | `In(x, Intersection(Union(A, B), C))` |
+| `A union (B union C) = (A union B) union C` | refused: "Unrecognized term syntax" | `Union(A, Union(B, C)) = Union(Union(A, B), C)` |
+| `x is in the power set of (A union B)` | refused | `In(x, PowerSet(Union(A, B)))` |
+| `x is in Union(A, B)` | refused, although `In(x, Union(A, B))` is accepted | `In(x, Union(A, B))` |
+| `x is in f(A union B)` | refused | `In(x, f(Union(A, B)))` |
+| `x is in A union B intersection C` | refused, as above | refused, with "parenthes" in the message |
+| `x is in A cross B cross C` | refused, as above | refused, with "parenthes" in the message |
+
+**Decisions already made** (do not reopen; if one cannot work, report it as a
+finding):
+
+1. An operand is a name, `∅` or `the empty set`, a parenthesised set term,
+   `the power set of <operand>`, or a function application `f(t1, ..., tn)` whose
+   arguments the ordinary term parser reads (so `Union(A, B)` and `f(A)` are set terms
+   in phrases too). The existing `pair(x, y)` reading, for bare names only, stays
+   exactly as it is: the abstract `Pair` is going away, so nothing is added for it.
+2. A chain of one operation, `A union B union C` or `A intersection B intersection C`,
+   reads left-nested: `Union(Union(A, B), C)`.
+3. A chain that mixes operations (`A union B intersection C`), and a chain of `cross`
+   with more than two operands, are refused with a message containing "parenthes".
+   There is no precedence between operations. Raise `ValueError` from the term
+   parser for this: a prototype showed that the message reaches the user unchanged.
+4. The operators are one table, word to symbol (`union`, `intersection`, `cross`), so
+   that J38 adds `setminus` with one entry. Matching stays case-insensitive. An
+   operator word is not a name (`x is in union B` stays refused).
+5. A name bound by an enclosing quantifier is a variable and any other name a
+   constant, as `_name_term` does today. No existing reading, oracle expectation or
+   fixture changes.
+
+**Allowed scope:** `source/SetTheory.py` (the term parser, not the rules); new
+`parse_oracle/set_operations_nested.txt`, `pytest_tests/test_set_operation_nesting.py`
+and enforced fixture `tests/testSetTheory/set_operation_terms_nested.txt`; the
+set-operation paragraph of `docs/PROOF_FILE_FORMAT.md`; the nesting caveat in
+`todos.txt`. Not `source/ProofLogic.py` or `source/ProofJustification.py`.
+
+**Tests:** an oracle case for every row above (the reading written first, in plain
+logic); one each for a chain of `intersection`, a nested term under a bound variable
+(`forall x, x is in (A union B) intersection C`) and a nested term inside a larger
+formula (`P(x) and x is in A union (B intersection C)`); `expect: REJECT` for a mixed
+chain, a `cross` chain, an unbalanced parenthesis, `()` and `x is in A union`. The
+pytest module also checks that both refusal messages contain "parenthes". The fixture
+has at least four valid proofs that apply the definitions of #167 to nested terms
+(union is associative, as two subset proofs; a three-fold union unfolded; a member of
+the power set of a union; an intersection of a union) and four invalid ones, each
+refused by a definition rule and not by a parse error. Run `tools/mutation_check.py`
+over the new parser code and report mutants made and survivors.
+
+**Done when:** every row reads as stated; the refusals carry the stated message; the
+tests above pass; `./run_tests.sh` and `./run_tests.sh --suite extended` pass on
+Python 3.12 and 3.13; the PR report is as rule 3 below requires (the tested commit,
+the CI run, the totals); the later jobs say "the PR report is as for J36" for this. If
+this one passes about 400 changed lines, send the fixture as a second PR.
+
+Status: queued; unblocked (#167 has merged); not started.
+
+Disposition (archived 2026-12-03): merged, PR #187 (2026-11-25).
+
+### J37 — Every membership phrase is a membership
+
+**Goal:** Today the membership phrases are a ragged grid, and a few of them read as a
+disjunction or a conjunction. The owner has decided that every membership phrase is
+the atom `In(x, T)` (or its negation), and the corpus note in
+`SetTheoryCorpus/Chapter1_Axioms.txt` says that "in" and "contains" mean member, not
+subset. Below, `S` is a set term of J36 other than the two English forms, `U` is
+`the union of A and B` and `I` is `the intersection of A and B`. "ok" is accepted
+today and reads `In(x, T)` (negated for the "not" phrases); "ok*" is accepted today
+but reads as the disjunction (for `U` and for `belongs to A union B`) or as the
+conjunction (for `I`), negated for a "not" phrase; "add" is refused today.
+
+| Phrase (`x …`) | `S` | `A union B` | `A intersection B` | `U` | `I` |
+| --- | --- | --- | --- | --- | --- |
+| `is in` | ok | ok | ok | ok* | add |
+| `is not in` | ok | ok | ok | add | ok* |
+| `belongs to` | add | ok* | add | add | ok* |
+| `does not belong to` | ok | ok | ok | add | add |
+| `is an element of` | ok | ok | ok | add | add |
+| `is not an element of`, `is a member of`, `is not a member of` | add | add | add | add | add |
+| `T contains x` | add | add | add | add | add |
+| `T does not contain x` | ok | ok | ok | add | add |
+
+**Decisions already made:**
+
+1. After this job every cell is accepted and reads `In(x, T)` or `not In(x, T)`, with
+   `U` as the term `Union(A, B)` and `I` as `Intersection(A, B)`. The phrases never
+   read as a disjunction or a conjunction; that is what `Definition of union` and
+   `Definition of intersection` are for. `T contains x` is the membership `In(x, T)`
+   (set first, as "contains" is), so `A contains B` reads `In(B, A)`.
+2. The phrases are one table of (phrase, polarity, order) applied to any set term of
+   J36, not one regular expression per cell, so that the grid cannot become ragged
+   again. `the union of X and Y` and `the intersection of X and Y` become terms
+   (`Union(X, Y)`, `Intersection(X, Y)`, operands names or parenthesised terms), so
+   they are recognised wherever a set term is. A phrase that contains one is still
+   protected from the connective grammar as `find_set_operation_spans` does today:
+   `x is in the union of A and B and y is in C` is a conjunction of two memberships.
+3. The identity phrases read as equations (the owner, on #168): `A is the union of
+   B and C` is `A = Union(B, C)`, and `A is the intersection of B and C` is
+   `A = Intersection(B, C)` (the owner gave the union; the intersection has the same
+   shape, so it follows the same rule). They no longer read as the characterization
+   `forall u, (In(u, A) iff (In(u, B) or In(u, C)))`; a proof gets that from
+   `Definition of union` and the equation. Not changed: `the union of A and B is
+   empty`, `the intersection of A and B is nonempty` and the disjointness phrases keep
+   their readings (they are not identity phrases), and `A contains exactly a and b`
+   stays the display sugar.
+4. `A set-in B` reads as `A subseteq B`, `A set-contains B` as `B subseteq A`, and
+   `A not set-in B`, `A not set-contains B` negate them, wherever `subseteq` is
+   accepted today (the owner's corpus spelling). A bare `A in B` is not a subset.
+5. Still refused: `x lies in A`, `A has x as an element`. Symbols (`∈`) are J41.
+
+**Allowed scope:** `source/SetTheory.py` (the membership phrase parsers, the
+identity-phrase branch that reads `X is the union of Y and Z`, and span protection);
+`parse_oracle/set_operations_phrases.txt`, only the seven cases
+`j4-union-membership`, `j4-union-membership-nested`, `j4-intersection-membership`,
+`j4-intersection-membership-negated`, `j4-union-nested-consequence`,
+`j4-union-defines-set` and `j4-intersection-defines-set`, whose expected readings
+change as decided (the owner's decision is the authority for this exception to
+rule 4; the `why` of the last two says "contains exactly the elements", which stops
+being the reading, so rewrite it), and the last sentence of the `why` of
+`definition-term-union-membership`, which says the change is planned; new
+`parse_oracle/set_membership_wordings.txt`, `pytest_tests/test_membership_wordings.py`
+and enforced fixture `tests/testSetTheory/membership_wordings.txt`;
+`docs/PROOF_FILE_FORMAT.md`; `todos.txt` (item 8a). No enforced fixture or pytest
+module uses the old readings (checked at 742d2d3); if one turns out to, report it.
+
+**Tests:** an oracle case for every "add" and "ok*" cell and for `contains`,
+`set-in` and `set-contains`. The pytest module enumerates the whole grid (every
+phrase, both orders, every operand kind including nested terms and function
+applications) against formulas built from `fl` and `st` independently of the parser,
+and checks that the two identity phrases of decision 3 read as the equations (with
+nested operands too), that the other phrases it lists keep their readings, and that
+the refusals of decision 5 are unchanged. The fixture
+has one subset proof, one proof by cases that cites `Definition of union` to get from
+`x is in the union of A and B` to the disjunction, and two invalid proofs, one of
+which takes the disjunction without the definition (refused at that line).
+
+**Done when:** all cells behave as decided, and the two identity phrases read as
+equations; the seven oracle expectations (five membership, two identity) are the only
+ones changed; both suites pass on Python 3.12 and 3.13; the PR report is as for J36.
+
+Status: queued; needs J36 (#167 has merged); not started.
+
+Disposition (archived 2026-12-03): merged, PR #198 (2026-11-26).
+
+### J39 — Laws of set algebra, batch 1: union and intersection
+
+**Goal:** The standard laws as proofs, each a promoted theorem that later proofs in
+the same file cite by its title. One enforced multi-proof file,
+`tests/testSetTheory/set_algebra_laws.txt`, using only the definitions of #167,
+`Set property`, `Set equality`, subset proofs and the ordinary rules, with each law
+stated in the surface syntax (nested terms from J36) and memberships written with
+`is in` and `is not in`:
+
+- `A intersection B = B intersection A`;
+- `A union (B union C) = (A union B) union C` and the same for intersection;
+- `A union A = A` and `A intersection A = A`;
+- `A union EmptySet = A` and `A intersection EmptySet = EmptySet`;
+- both distributive laws;
+- both absorption laws, `A union (A intersection B) = A` and
+  `A intersection (A union B) = A`;
+- `A subseteq B` iff `A union B = B`, and `A subseteq B` iff
+  `A intersection B = A`.
+
+A law whose proof needs another cites it by title (distributivity needs
+commutativity, for example) rather than repeating the argument.
+
+**Findings:** if a law cannot be proved because of a checker limitation, do not weaken
+it and do not leave a failing proof: file the focused issue that rule 5 asks for
+(smallest proof, exact message), leave that law out and list it in the PR. One
+limitation is known: Conjunction Introduction takes exactly two lines, so a flat
+`P and Q and R` cannot be derived (item 9 of Remaining work in `todos.txt`); nest the
+conjunction, `(P and Q) and R`, in the proof of a law.
+
+**Allowed scope:** the new fixture, a new `pytest_tests/test_set_algebra_laws.py` that
+asserts the exact list of titles and that every proof passes, and a short list of the
+laws in `docs/PROOF_FILE_FORMAT.md`. No edits to `source/`.
+
+**Tests:** besides the valid proofs, one invalid proof for each of these false laws,
+refused at the step that would need the false fact and not for a parse, declaration or
+scope reason: `A union (B intersection C) = (A union B) intersection C`,
+`A intersection (B union C) = (A intersection B) union C`,
+`A union B = A intersection B`, and `A subseteq B` iff `A union B = A`.
+
+**Done when:** every listed law is a passing enforced proof under its own title, or a
+finding with its issue; the pytest module asserts the titles; the invalid proofs are
+refused as described; both suites pass on Python 3.12 and 3.13; the PR report is as
+for J36.
+
+Status: implemented in PR #209; pending review. J36 is merged; J37 is not needed
+because these laws use only `is in` and `is not in`.
+
+Disposition (archived 2026-12-03): merged, PR #209 (2026-12-01).
+
+### J41 — Symbols as input
+
+**Goal:** A proof may be written with the usual symbols, each read as the word form it
+stands for, so that every reading, rule and message that exists for the words applies
+unchanged. The owner accepted this on 2026-11-09. Measured at 742d2d3, every symbol
+below is refused today ("Unrecognized formula syntax") except `↔`, which is already
+read (as is `∅`, which stays as it is); `a != b` and `a ≠ b` are refused and have no
+ASCII equivalent yet.
+
+| Written | Read as | From |
+| --- | --- | --- |
+| `P ∧ Q`, `P ∨ Q`, `¬P` | `P and Q`, `P or Q`, `not P` | base logic |
+| `P → Q`, `P ↔ Q` | `P -> Q`, `P <-> Q` | base logic |
+| `∀x, P(x)` and `∀x P(x)`; `∃x, P(x)` | `forall x, P(x)`; `exists x, P(x)` | base logic |
+| `∀x ∈ A, P(x)`; `∃x ∈ A, P(x)` | `forall x in A, P(x)`; `exists x in A, P(x)` | set theory |
+| `a ≠ b` and `a != b` | `not (a = b)` | base logic |
+| `x ∈ A`, `x ∉ A` | `x is in A`, `x is not in A` | set theory |
+| `A ⊆ B` | `A subseteq B` | set theory |
+| `A ∪ B`, `A ∩ B`, `A × B` | `A union B`, `A intersection B`, `A cross B` | set theory |
+| `A ∖ B` (U+2216) | `A setminus B` | set theory, when J38 has merged |
+
+**Decisions already made:**
+
+1. The symbols are a notation table that belongs to the theory environment (a new
+   field of `TheoryEnvironment`, merged like `term_parsers`): the base logic holds the
+   logical symbols, set theory the set symbols, and a later module adds its own. If two
+   theories in one environment give one symbol different readings, assembling the
+   environment is an error that names both (`×` will want to mean something else in
+   number theory).
+2. The rewriting is textual, once, on the text of a formula before any other parsing,
+   at the entry that proof lines and `parse_formula` share. Each replacement is padded
+   with spaces, so `x∈A` and `¬P(x)∧Q(x)` work. The bounded forms are written out first
+   (`∈` directly after a quantified variable becomes `in`: `forall x is in A, P(x)` is
+   refused today). The connectives keep the precedence the words have, which is the
+   standard one (checked: `not P and Q` reads `(not P) and Q`).
+3. `a ≠ b` and `a != b` are new syntax in the formula grammar next to `=`: they read
+   `not (a = b)`. This is the only grammar change in the job.
+4. Left refused, because they are ambiguous or not wanted yet: `⊂`, `⊊`, `⊃`, `⊇`, and
+   every symbol not in the table (such as `⊕`, `≤`, `∣`, `ℕ`), with today's refusal.
+   Number theory stays paused, so it gets no table now.
+5. Error messages may quote the text after rewriting.
+
+**Allowed scope:** `source/ProofElaboration.py` (the field and its merge),
+`source/ProofParser.py` and `source/ProofParserPolicy.py` (the call of the rewrite and
+the `≠` grammar), `source/SetTheory.py` and the base environment (the tables), a new
+`source/Notation.py` if it helps; new `parse_oracle/unicode_symbols.txt`,
+`pytest_tests/test_unicode_symbols.py` and enforced fixture
+`tests/testSetTheory/unicode_symbols.txt`; the section on symbols in
+`docs/PROOF_FILE_FORMAT.md`; item 8(f) of `todos.txt`. Not kernel files.
+
+**Tests:** one oracle case per row (line and nested context; `expect` written in the
+word form); the pytest module parses every row and its word form and compares them
+with `pl._alpha_eq`, also with no spaces, with a symbol next to a word (`x ∈ A and
+P(x)`), inside a quantifier body and in a nested formula; a test that two theories with
+different readings of one symbol fail to merge and that the same reading twice does
+not; refusal tests for `⊂`, `⊕` and an unterminated `∀`. The fixture has three valid
+proofs written only with symbols (a bounded-quantifier proof, `A ⊆ A ∪ B`, a De Morgan
+step) and two invalid ones; a test checks that each fixture proof, rewritten back to
+words, parses to the same entries. Run `tools/mutation_check.py` over the rewriting.
+
+**Done when:** every row reads as its word form in line and nested context and in a
+fixture proof; the merge conflict is an error; no existing reading changes; both suites
+pass on Python 3.12 and 3.13; the PR report is as for J36. If J38 has not merged, leave
+`∖` out and add it with J38 (whichever merges second adds the entry).
+
+Status: queued; unblocked (#167 has merged); not started.
+
+Disposition (archived 2026-12-03): merged, PR #190 (2026-11-25).
+
+### J43 — Red-team the definition facility
+
+**Goal:** Try to break `source/Definitions.py` and the three set definitions the way J3,
+J17, J24 and J26 broke other rules: adversarial proofs and unit probes aimed at (i) a
+citation accepted that should be refused, (ii) a sentence accepted as a definition that
+is not one, (iii) a definition that adds an axiom (a sentence about old symbols that is
+provable only with the definition), and (iv) a refusal with a wrong or missing reason.
+
+Cover each class with at least one probe, and report the classes in which nothing was
+found:
+
+1. Citation forms: sentences near a definition (operands swapped, an extra conjunct,
+   another quantifier order, vacuous `forall`s), bound-variable clashes (names `Y`,
+   `Y_1`, `u`, `w` as constants, variables and function arguments), a cited line, a
+   citation for something that is not a sentence.
+2. Capture: terms that contain the bound variable of the power set's subset clause.
+3. Promotion and titles: a theorem that cites a definition, promoted and cited later; a
+   theorem titled like a definition. Known: the rule wins and the theorem cannot be
+   cited under that title (`# 1: Definition of union` with a trivial proof, then
+   `(Definition of union)` cited for the theorem's statement is refused), which is
+   safe but a trap; pin the behaviour and recommend, do not fix.
+4. `Mutatis mutandis`: repeating a line that cites a definition, with symbols or names
+   replaced. Known: `Intersection` to `Union`, `In` to a predicate `R` and `Union` to a
+   declared `f` are refused by the rule, and other terms in place of the names are
+   accepted; cover the rest (a name replaced by a term that contains a bound name, two
+   names exchanged, a range of lines).
+5. `WLOG` replay and proofs by cases over a line that cites a definition.
+6. Evidence: a theory without the axiom the evidence needs, a `ByProof` that cites the
+   definition it is evidence for, a proof with a premise, a declaration that adds a
+   fact or a witness line that is a hypothesis, a claim derived below the top level.
+7. Declarations: declaring a defined symbol again as a function, relation, constant or
+   object, at the top level and inside a subproof, and under another spelling of the
+   name.
+8. The derived existence claim (`Definition.existence_claim()`): toy definitions built
+   as in `pytest_tests/test_definitions.py` whose sentence would be an axiom in
+   disguise (a symbol defined by a property no set bounds, a function defined by an
+   equation that has no unique solution, a sentence in which the defined symbol also
+   appears in the definiens).
+
+Known limitations, do not report: a definition whose evidence or sentence uses another
+defined symbol is not supported yet, and a proof file cannot define a symbol (item 8 of
+`todos.txt`).
+
+**Allowed scope:** new `pytest_tests/test_definition_red_team.py` and enforced fixture
+`tests/testSetTheory/definition_red_team.txt` (each invalid proof says its reason in
+its `## Invalid:` line). No edits to `source/`.
+
+**Findings:** a defect is a finding, not a reason to weaken a probe: file the issue
+rule 5 asks for with `Owner: Claude` (it is mine), and add a strict expected-failure
+test for an invalid proof that is accepted.
+
+**Done when:** every class has probes in the fixture or the pytest module; every
+refusal asserts its reason, not only the refusal; the PR lists the classes with their
+numbers of probes and what each found; both suites pass on Python 3.12 and 3.13; the
+PR report is as for J36.
+
+Status: queued; unblocked (#167 has merged); not started.
+
+Disposition (archived 2026-12-03): merged, PRs #191 and #193 (2026-11-25) and #195 (2026-11-26).
+
+### J44 — Declaration or formula: decide by what follows `are` ([#169](https://github.com/axiomtutor/SyLoPy/issues/169))
+
+**Goal:** A premise line, or a clause of a compound `Let`, of the shape
+`NAME and NAME are ...` is a declaration or a formula according to what follows `are`,
+decided by a rule. Today one word list decides it: `_looks_like_disjointness_formula`
+(`source/ProofParser.py`, made for #151) is asked by the plain `X and Y are ...`
+declaration step, by `_text_after_is_declaration_start` and by the split of a
+coordinated `Let` body. Any other word after `are` is read as a descriptor, so the
+clause declares the two names. The owner's decision (comment on #169, 2026-11-23:
+"Decide s declaration by what follows `are`.", read as "a declaration") makes it a rule.
+
+| Text | Today | Reads |
+| --- | --- | --- |
+| `A and B are equal.` after `Let A, B be sets.` | refused: "symbol 'A' is already declared as object" | `A = B` |
+| `A and B are not equal.`, `A and B are different.`, `A and B are distinct.` | the same | `not (A = B)` |
+| `A and B are equal.` with `A` and `B` not declared | accepted as a declaration of two objects described as "equal", which states no formula | `A = B`, refused as `A = B. (Premise)` is: "constant 'A' is used but has not been declared" |
+| `Let A and B be sets, and A and B are equal.` | refused: "symbol 'A' is already declared as object" | the declaration, then the premise `A = B` (as `are disjoint` is read there today) |
+| `A and B are disjoint.`, `A and B are not disjoint.`, `A is disjoint from B.` | formulas, since #151 | unchanged, by the rule and not by the list |
+| `A and B are sets.`, `A and B are integers.`, `A and B are relations on X.` | declarations | unchanged |
+
+The "Today" entries were produced by running the checker at master `6d91cef`; re-run a
+row before relying on it and report any that no longer holds.
+
+**Decisions already made** (do not reopen; if one cannot work, report it as a finding):
+
+1. The rule: what follows `are` decides. The clause is a formula when a formula parser
+   of the base logic or of an active theory reads the whole text, and a declaration
+   otherwise, as today. A descriptor that nothing reads stays an ordinary typed object
+   (`A and B are integers.`, `Let a be an integer.`).
+2. The words belong to the theory that owns them. `equal`, `not equal`, `different` and
+   `distinct` are equality's, so the base logic's; `disjoint` is set theory's, whose
+   phrase patterns already exist and stay there. No list of such words remains in
+   `source/ProofParser.py`: `_looks_like_disjointness_formula` goes away, and its three
+   users ask the rule.
+3. A text that a recipe reads as a declaration and a formula parser reads as a formula
+   is a finding, not a choice made silently. None is known.
+4. Not in this job: `A is equal to B` and `A equals B`, which are refused today with
+   "Unrecognized formula syntax" (the safe direction). Phrases for them are a separate
+   request.
+
+**Allowed scope:** `source/ProofParser.py` (the decision, and the base phrases for
+equality); `source/SetTheory.py` only so that `disjoint` is read through the rule; the
+paragraph of `docs/PROOF_FILE_FORMAT.md` on premises and declarations; the entry for
+#169 in `todos.txt`; new `pytest_tests/test_declaration_or_formula.py` and enforced
+fixture `tests/testSetTheory/premises_that_are_formulas.txt`. Not `source/ProofLogic.py`
+or `source/ProofJustification.py`.
+
+**Tests:** the parse oracle calls the line parsers directly and cannot see this step,
+so the cases are at the proof-line level: every row through `pp.parse_proof_text` (the
+justification kind, the formula's `repr` and the declarations, as
+`pytest_tests/test_compound_declarations.py` does for `disjoint`), and the refusal of
+the undeclared row pinned by line, category and message through
+`validate_all_proofs.run_multi_proof_file`. The symbolic twin of each reading (`A = B`,
+`not (A = B)`) gives the same entry; the existing `disjoint` cases are unchanged; `are`
+followed by a descriptor that nothing reads still declares. The fixture has at least
+four valid proofs (each reading as a premise after `Let A, B be sets.`, and one in a
+compound `Let`) and four invalid ones, each refused for its reason and not for a parse
+or declaration error (for example `A = B` claimed from `A and B are different.`). Run
+`tools/mutation_check.py` over the new decision code and report mutants made and
+survivors.
+
+**Done when:** every row reads as stated; the refusal carries the stated message; no
+list of formula words remains in `source/ProofParser.py` (say how you checked); the
+tests above pass; `./run_tests.sh` and `./run_tests.sh --suite extended` pass on Python
+3.12 and 3.13; the PR report is as for J36.
+
+Status: implemented in the project worktree; the owner approved the direction on
+2026-11-23; unblocked; pending normal review and merge.
+
+Disposition (archived 2026-12-03): merged, PRs #188 and #189 (2026-11-25).
+
+### J45 — Declaration phrases that give the name its kind ([#170](https://github.com/axiomtutor/SyLoPy/issues/170))
+
+**Goal:** Three natural declaration phrases declare the name as a plain `object`, so the
+first line that uses it as a statement, a relation or a function is refused by the
+kernel's kind check: accurate, but at the use, and without saying that the phrase is the
+cause. Give each the kind its working sibling gets. The first row matters most:
+propositional logic is the base of every theory, and `Let P be a proposition.` is the
+first thing a new user writes.
+
+| Declaration | Later line | Today | Reads |
+| --- | --- | --- | --- |
+| `Let P be a proposition.` (also `Let P, Q be propositions.`, `a statement`, `statements`, `a propositional variable`, `propositional variables`) | `P or not P. (Premise)` | "symbol 'P' is declared as object, but is used as a proposition" | `P` is a 0-ary predicate, as `Let P be a predicate.` makes it (`docs/PROOF_FILE_FORMAT.md`) |
+| `Let X be any set, R be a strict order on X, a, b be in X.` | `R(a, b). (Premise)` | "symbol 'R' is declared as object, but is used as a predicate" | a relation on X with carrier X, as `a strict partial order on X` is read today (`strict order` is another spelling of it) |
+| `Let A, B be any set, f be a bijection from A to B, a be in A.` | `f(a) = f(a). (Reflexivity)` | "symbol 'f' is declared as object, but is used as a function" | the typed bijection that `f: A -> B be a bijection` makes |
+
+The "Today" entries were produced by running the checker at master `6d91cef`; re-run a
+row before relying on it and report any that no longer holds.
+
+**Decisions already made** (owner, comment on #170, 2026-11-23: "Agreed", to the
+suggested direction of the issue; do not reopen):
+
+1. Recipes, not special cases: `proposition`, `statement` and `propositional variable`,
+   singular and plural, among the base declaration recipes; `strict order` beside
+   `partial order` and `total order` (`RelationDeclarationRecipe` in
+   `source/DiscreteMath.py`, or wherever `strict partial order` is registered); and
+   `bijection from A to B` beside the typed-bijection recipe (`BijectionDeclarationRecipe`
+   in `source/SetTheory.py`).
+2. A descriptor that no recipe knows stays an ordinary typed object: `Let a be an
+   integer.` keeps working. This job does not refuse unknown descriptors.
+3. What the working siblings state does not change, and nothing is renamed. (What the
+   corpus's `partial ordering` means is the owner's open question 5 in `todos.txt`.)
+
+**Allowed scope:** the recipes named above and the code they register through;
+`docs/PROOF_FILE_FORMAT.md` (the declaration phrases); the entry for #170 in
+`todos.txt`; new `pytest_tests/test_declaration_phrase_kinds.py` and enforced fixtures
+`tests/testProofs/proposition_declarations.txt` (the base logic) and
+`tests/testSetTheory/declaration_phrase_kinds.txt`. Not `source/ProofLogic.py` or
+`source/ProofJustification.py`.
+
+**Tests:** every row through `pp.parse_proof_text` (the declared kind and arity, and the
+facts the line states) and through the full pipeline; each new spelling gives the same
+declarations as its working sibling (`predicate`, `strict partial order`, the
+`f: A -> B` form); `Let a be an integer.` still declares an object. The fixtures have
+valid proofs that use each name as the kind it was declared (a statement in `P or not P`
+and in a proof by cases, a relation `R(a, b)`, a function `f(a)`) and invalid ones, each
+refused for its reason and not for a declaration error (a proposition applied to an
+argument; a relation used as a term). Run `tools/mutation_check.py` over the new recipe
+code and report mutants made and survivors.
+
+**Done when:** every row reads as stated and the siblings are unchanged; the tests above
+pass; `./run_tests.sh` and `./run_tests.sh --suite extended` pass on Python 3.12 and
+3.13; the PR report is as for J36.
+
+Status: implemented in the project worktree; the owner agreed on 2026-11-23;
+unblocked; pending the repository's normal branch and review workflow.
+
+Disposition (archived 2026-12-03): merged, PR #186 (2026-11-25).
+
+### J46 — Declarations that state their facts: `nonempty`, `family of subsets`, plural `finite` ([#171](https://github.com/axiomtutor/SyLoPy/issues/171), [#181](https://github.com/axiomtutor/SyLoPy/issues/181))
+
+**Goal:** A declaration that says something states it, as J30 made membership
+declarations do. Today the first three rows below state no formula, so a proof must
+restate what its own declaration said and is refused with a message ("cites ['1'],
+which is not defined or not in scope") that does not point at the declaration; and the
+plural forms of the finite and infinite declarations state nothing, although the singular
+states its fact.
+
+| Declaration | Today | States |
+| --- | --- | --- |
+| `Let A be a nonempty set.` | no formula | `exists u, In(u, A)` (so that `Existence from 1` opens it) |
+| `Let A, B be nonempty sets.` | no formula | the same for each name |
+| `Let F be a family of subsets of A.` | no formula | `forall S, (In(S, F) -> S subseteq A)` |
+| `Let A, B be finite sets.`, `Let A and B be finite sets.` | no formula | `Finite(A)` and `Finite(B)` |
+| `Let A, B be infinite sets.` | no formula | `Infinite(A)` and `Infinite(B)` |
+| `Let A, B be finite sets of cardinality 3.` | no formula | `Finite(A)` and `Cardinality(A, 3)`, and the same for `B` |
+
+The singular `finite set`, `infinite set` and `finite set of cardinality n` declarations
+state `Finite(A)`, `Infinite(A)` and `[Finite(A), Cardinality(A, n)]` today and do not
+change. The "Today" entries were produced at master `6d91cef`; re-run a row before
+relying on it and report any that no longer holds.
+
+**Decisions already made** (do not reopen; if one cannot work, report it as a finding):
+
+1. `nonempty` and `family of subsets` state their facts (owner, comment on #171,
+   2026-11-23: "Confirmed.", to the request of the issue). The plural forms of a
+   descriptor that states its fact in the singular state it for each name; that is
+   #181 and needs no decision.
+2. A clause with several names states the facts of each, as `Let a, b be in X.` states
+   `[In(a, X), In(b, X)]`; a declaration of several clauses states the facts of every
+   clause.
+3. The two proofs of #171 are accepted: `exists u, In(u, A)` and
+   `forall S, (In(S, F) -> S subseteq A)`, each by `Reiteration from 1`. If the kernel's
+   `Reiteration` needs the names of bound variables to be those of the issue, state the
+   facts with `u` and `S`, and report it.
+4. Not in this job: the typed function `f: X -> Y` (the third item of #171; how a
+   function is represented in set theory is the owner's open question 7 in `todos.txt`),
+   and `a partition of A` and `a set of sets`, which #171 says are in the same state and
+   about which the owner has not been asked. Report in the PR what each of the three
+   states today, and change nothing.
+
+**Allowed scope:** `source/SetTheory.py` (`FiniteInfiniteSetDeclarationRecipe`, which
+already loops over the names of a clause, and the new recipes), and the clause parser in
+`source/ProofParser.py` only as far as the plural descriptors need it to reach a recipe;
+`docs/PROOF_FILE_FORMAT.md` (the declaration phrases); the entries for #171 and #181 in
+`todos.txt`; new `pytest_tests/test_declaration_facts.py` and enforced fixture
+`tests/testSetTheory/declaration_facts.txt`. Not `source/ProofLogic.py` or
+`source/ProofJustification.py`.
+
+**Tests:** every row through `pp.parse_proof_text` (the formulas the line states), with
+its singular or sibling twin; the two proofs of #171 and the proof of #181 through the
+full pipeline; a declaration with several clauses (`Let A, B be sets, C be a nonempty
+set.`). The fixture has at least four valid proofs that use the stated facts (an element
+of a nonempty set named by `Existence from 1`; a member of a family used as a subset;
+`Finite(B)` for the second name of a plural declaration) and four invalid ones, each
+refused for its reason and not for a parse error (`exists u, In(u, B)` from
+`Let A be a nonempty set.`; `A` nonempty from `Let A be a set.`; `Finite(B)` from
+`Let A be a finite set, B be a set.`). Run `tools/mutation_check.py` over the new recipe
+code and report mutants made and survivors.
+
+**Done when:** every row states what it says; the three declarations that #171 leaves
+open are reported and unchanged; the tests above pass; `./run_tests.sh` and
+`./run_tests.sh --suite extended` pass on Python 3.12 and 3.13; the PR report is as for
+J36.
+
+Status: implemented in the project worktree; the owner confirmed `nonempty` and
+`family of subsets` on 2026-11-23; unblocked; pending normal review and merge.
+
+Disposition (archived 2026-12-03): merged, PRs #196 and #199 (2026-11-26).
