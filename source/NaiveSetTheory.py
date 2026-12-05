@@ -1033,6 +1033,25 @@ def find_phrase_spans(text: str) -> List[Tuple[int, int]]:
     return spans
 
 
+# A function word is not the name of an object.  "there is a bijection from A to
+# B", "it is finite" and "this is a finite set" are English sentences (an
+# existence claim, a back-reference), and the two patterns that read
+# "<name> is finite" and "<name> is a bijection from <name> to <name>" would
+# otherwise take the first word as an object and blame an undeclared constant
+# `there`.  With these words refused as names, such a line is left unrecognized,
+# which is what is true: the proof language has no such phrase.
+_FUNCTION_WORDS = frozenset({
+    "there",                                            # existence claims
+    "it", "itself", "this", "that",                     # back-references
+    "some", "any", "each", "every", "all", "no",        # quantifier words
+    "something", "anything", "everything", "nothing",
+})
+
+
+def _is_function_word(name: str) -> bool:
+    return name.strip().lower() in _FUNCTION_WORDS
+
+
 @lru_cache(maxsize=4096)
 def _try_parse_set_expression_cached(
     text: str,
@@ -1151,7 +1170,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
             )
 
     m = re.match(r"^(.+?)\s+is\s+(?:a\s+)?(?:finite(?:\s+set)?|infinite(?:\s+set)?)$", s, flags=re.I)
-    if m:
+    if m and not _is_function_word(m.group(1)):
         set_term = try_parse_set_term(m.group(1), bound_vars)
         if set_term is not None:
             descriptor = re.search(r"\bis\s+(.*)$", s, flags=re.I).group(1).lower()
@@ -1180,7 +1199,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
         s,
         flags=re.I,
     )
-    if m:
+    if m and not any(_is_function_word(name) for name in m.groups()):
         function_name, source_name, target_name = m.groups()
         return SurfaceExpression(
             "core",

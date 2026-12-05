@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from .support import pp, pl, fl, tl, st
+from .support import mp, pp, pl, fl, tl, st
 
 
 def c(name):
@@ -42,6 +44,101 @@ def test_surface_finite_infinite_and_bijection_claims():
     assert repr(
         st.parse_set_formula("f is a bijection from A to B")
     ) == "Bijection(f, A, B)"
+
+
+# Issue 185: a function word is not the name of an object.  The words are listed
+# here in full, not read back from the parser, so that dropping one from the
+# parser fails a test.
+FUNCTION_WORDS = [
+    "there",
+    "it", "itself", "this", "that",
+    "some", "any", "each", "every", "all", "no",
+    "something", "anything", "everything", "nothing",
+]
+
+# Every place in the two phrases where a name is read.
+NAME_SLOTS = [
+    "{} is finite",
+    "{} is a finite set",
+    "{} is infinite",
+    "{} is a bijection from A to B",
+    "f is a bijection from {} to B",
+    "f is a bijection from A to {}",
+]
+
+FUNCTION_WORD_FIXTURE = (
+    Path(__file__).resolve().parents[1] / "tests" / "testSetTheory" / "function_word_names.txt"
+)
+
+
+def _parse_set_theory_line(surface):
+    return pp._ElaborationContext(st.SET_THEORY_ENVIRONMENT).parse_core_formula(surface)
+
+
+@pytest.mark.parametrize("word", FUNCTION_WORDS)
+@pytest.mark.parametrize("slot", NAME_SLOTS)
+def test_function_word_is_not_a_name_in_a_finite_or_bijection_claim(word, slot):
+    # Capitalized is how the word is written at the start of a sentence.
+    for spelling in (word, word.capitalize(), word.upper()):
+        with pytest.raises(ValueError, match="Unrecognized formula syntax"):
+            _parse_set_theory_line(slot.format(spelling))
+
+
+@pytest.mark.parametrize(
+    ("surface", "expected"),
+    [
+        ("A is finite", "Finite(A)"),
+        ("A is a finite set", "Finite(A)"),
+        ("B is infinite", "Infinite(B)"),
+        ("f is a bijection from A to B", "Bijection(f, A, B)"),
+        # A name that contains a function word, or starts with one, is a name.
+        ("item is finite", "Finite(item)"),
+        ("there2 is infinite", "Infinite(there2)"),
+        ("some_set is a finite set", "Finite(some_set)"),
+        ("all_sets is infinite", "Infinite(all_sets)"),
+        ("f is a bijection from item to some_set", "Bijection(f, item, some_set)"),
+        ("there2 is a bijection from A to B", "Bijection(there2, A, B)"),
+        # An article is not a function word here: a is a letter, and a name.
+        ("a is finite", "Finite(a)"),
+        ("a is a bijection from b to c", "Bijection(a, b, c)"),
+    ],
+)
+def test_other_names_are_still_names_in_a_finite_or_bijection_claim(surface, expected):
+    assert repr(_parse_set_theory_line(surface)) == expected
+
+
+def test_issue_185_sentence_is_unrecognized_not_a_claim_about_an_undeclared_name():
+    # Before the fix this line was read as Bijection(there, A, B) and the proof
+    # was refused later, with "constant 'there' is used but has not been declared".
+    with pytest.raises(
+        pp.ElaborationError,
+        match=r"Line 2: Unrecognized formula syntax: 'there is a bijection from A to B'",
+    ):
+        pp.parse_proof_text(
+            "1. Let A, B be sets. (Declaration)\n"
+            "2. there is a bijection from A to B. (Premise)\n"
+        )
+
+
+def test_function_word_fixture_is_refused_as_unrecognized_and_its_controls_pass():
+    results = mp.run_multi_proof_file(FUNCTION_WORD_FIXTURE.read_text())
+    assert [(number, expected, ok, crashed) for number, expected, ok, _message, crashed in results] == [
+        ("1", False, False, False),
+        ("2", False, False, False),
+        ("3", False, False, False),
+        ("4", False, False, False),
+        ("5", False, False, False),
+        ("6", True, True, False),
+        ("7", True, True, False),
+        ("8", True, True, False),
+        ("9", True, True, False),
+    ]
+    # Refused is not enough: the reason must be that the phrase is not in the
+    # proof language, not that an object called there (or it) was never declared.
+    for number, expected, _ok, message, _crashed in results:
+        if not expected:
+            assert "Unrecognized formula syntax" in message, (number, message)
+            assert "has not been declared" not in message, (number, message)
 
 
 def test_bijection_transfers_finite_and_infinite_both_directions():

@@ -758,6 +758,15 @@ empty-set cardinality, cardinality-to-finiteness, finite subsets, unions,
 finite products and power sets, cardinal transfer under bijections, and
 cardinal arithmetic for products, power sets, and disjoint unions.
 
+A function word is not a name in the formula forms `A is finite`, `A is infinite`
+and `f is a bijection from A to B`. A line such as `there is a bijection from A to B`,
+`there is a finite set` or `it is finite` is refused as unrecognized formula syntax;
+it is not read as a claim about an object called `there` or `it`. The words are
+`there`, `it`, `itself`, `this`, `that`, `some`, `any`, `each`, `every`, `all`, `no`,
+`something`, `anything`, `everything` and `nothing`, in any capitalization (the list
+is `_FUNCTION_WORDS` in `source/NaiveSetTheory.py`). A name that only contains one,
+such as `item`, is a name.
+
 Features explicitly deferred:
 
 - `Mutatis mutandis` beyond names, terms and symbols: repeating a closed block of several lines (the first case of a proof by cases, say), and counterpart lines that differ by the symmetry of `=` or `<->` (not planned for now: owner decision of 2026-10-30).
