@@ -1,0 +1,68 @@
+# Issue 185: a function word is not the name of an object in "X is finite" or in
+# "X is a bijection from A to B".  A line that puts one there is left unrecognized,
+# because the proof language has no phrase for "there is a bijection" or "it is
+# finite".  It used to be read as a claim about an object called `there` or `it`,
+# and refused only because nobody had declared that object.
+
+# 1: "there is a bijection from A to B" is not a claim about an object called there
+## Invalid: the sentence is not in the proof language; it is not read as a claim about a set called there.
+### then exists f, Bijection(f, A, B).
+1. Let A, B be sets. (Declaration)
+2. there is a bijection from A to B. (Premise)
+3. exists f, Bijection(f, A, B). (Reiteration from 2)
+
+# 2: the same sentence, capitalized as it begins a sentence
+## Invalid: the capital letter does not make "There" a name.
+### then exists f, Bijection(f, A, B).
+1. Let A, B be sets. (Declaration)
+2. There is a bijection from A to B. (Premise)
+3. exists f, Bijection(f, A, B). (Reiteration from 2)
+
+# 3: "there is a finite set" is not a claim about an object called there
+## Invalid: the sentence is not in the proof language; it is not read as a claim about a set called there.
+### then exists S, Finite(S).
+1. there is a finite set. (Premise)
+2. exists S, Finite(S). (Reiteration from 1)
+
+# 4: "it is finite" does not refer back to a set
+## Invalid: the pronoun is not a name; the proof language has no back-references.
+### then Finite(A).
+1. Let A be a set. (Declaration)
+2. it is finite. (Premise)
+3. Finite(A). (Reiteration from 2)
+
+# 5: "to itself" does not name the target set
+## Invalid: the reflexive pronoun is not a name; write the set's name instead.
+### then Bijection(f, A, A).
+1. Let A, f be sets. (Declaration)
+2. f is a bijection from A to itself. (Premise)
+3. Bijection(f, A, A). (Reiteration from 2)
+
+# 6: Control: a declared set is finite
+## Proof that
+### then A is finite.
+1. Let A be a set. (Declaration)
+2. A is finite. (Premise)
+3. A is finite. (Reiteration from 2)
+
+# 7: Control: a declared function names a bijection between declared sets
+## Proof that
+### then f is a bijection from A to B.
+1. Let A, B, f be sets. (Declaration)
+2. f is a bijection from A to B. (Premise)
+3. f is a bijection from A to B. (Reiteration from 2)
+
+# 8: Control: a name that contains a function word is still a name
+## Proof that
+### then item is infinite.
+1. Let item, there2, some_set be sets. (Declaration)
+2. item is infinite. (Premise)
+3. there2 is a bijection from item to some_set. (Premise)
+4. item is infinite. (Reiteration from 2)
+
+# 9: Control: the single letter a is a name, not an article
+## Proof that
+### then a is finite.
+1. Let a be a set. (Declaration)
+2. a is finite. (Premise)
+3. a is finite. (Reiteration from 2)
