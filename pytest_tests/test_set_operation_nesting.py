@@ -37,7 +37,8 @@ def test_non_ascii_identifier_characters_are_rejected_without_crashing():
 
 
 def test_one_operator_table_drives_infix_recognition_and_symbol_mapping(monkeypatch):
-    # J38 should be able to add an infix operator by adding one table entry.
+    # A new infix operator takes one table entry (J38 would have added the
+    # difference this way; the owner retired it on 2026-12-04).
     st._try_parse_set_term_cached.cache_clear()
     monkeypatch.setitem(st._SET_OPERATION_SYMBOLS, "difference", "Difference")
     try:

@@ -240,9 +240,9 @@ finds the key reports the saved results and takes the saved theorems, and any
 change to the file, to a file below it or to the checker means another key. The
 kernel is unchanged, and a saved result is trusted as far as the checker's own
 files are (`docs/PROOF_FILE_FORMAT.md`, "Saved results";
-`source/SavedChecks.py`). Not built: `Use` selecting an environment, and reading
-the entries of `SetTheoryCorpus/` (`# Axiom N:`, `# Definition N.`, `# Theorem N.`),
-which the runner does not accept today (`todos.txt`, Remaining work, item 10).
+`source/SavedChecks.py`). Not built: reading the entries of `SetTheoryCorpus/`
+(`# Axiom N:`, `# Definition N.`, `# Theorem N.`), which the runner does not accept
+today (`todos.txt`, Current known gaps).
 
 The repository has `.gitignore` hygiene and GitHub Actions that run the same
 complete test command used locally. Test counts are intentionally not
