@@ -122,6 +122,26 @@ def _is_disjoint_formula(formula, left: tl.Term, right: tl.Term) -> bool:
     )
 
 
+# A function word is not the name of an object.  "there is a finite set", "it is
+# empty" and "this is a bijection from A to B" are English sentences (an existence
+# claim, a back-reference), and a parser that took their first word as the name of
+# a set would blame an undeclared constant `there` for a sentence the proof
+# language does not have.  With these words refused as names the line is left
+# unrecognized, which is what is true.  The set-term parser refuses them, so every
+# phrase that reads a set term does; the bijection phrase reads its three names
+# itself and checks them too.
+_FUNCTION_WORDS = frozenset({
+    "there",                                            # existence claims
+    "it", "itself", "this", "that",                     # back-references
+    "some", "any", "each", "every", "all", "no",        # quantifier words
+    "something", "anything", "everything", "nothing",
+})
+
+
+def _is_function_word(name: str) -> bool:
+    return name.strip().lower() in _FUNCTION_WORDS
+
+
 def _name_term(name: str, bound_vars: set) -> tl.Term:
     return tl.VariableTerm(name) if name in bound_vars else tl.ConstantTerm(name, name)
 
@@ -278,6 +298,10 @@ def _try_parse_set_term_impl(text: str, bound_vars: Optional[set] = None) -> Opt
 
     # Operator words are reserved for infix syntax, not ordinary set names.
     if s.lower() in _SET_OPERATION_SYMBOLS:
+        return None
+
+    # Function words are not names of sets either (see _FUNCTION_WORDS).
+    if _is_function_word(s):
         return None
 
     if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", s):
@@ -1180,7 +1204,7 @@ def _try_parse_set_expression_impl(text: str, bound_vars: set) -> Optional[Surfa
         s,
         flags=re.I,
     )
-    if m:
+    if m and not any(_is_function_word(name) for name in m.groups()):
         function_name, source_name, target_name = m.groups()
         return SurfaceExpression(
             "core",
