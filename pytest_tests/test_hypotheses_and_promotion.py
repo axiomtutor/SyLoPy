@@ -2,7 +2,7 @@
 and a promoted theorem carries every hypothesis its proof took for granted.
 
 Two ways a proof can say something about a constant without that showing up
-where a freshness check looks (see todos.txt, item 8):
+where a freshness check looks (see todos.txt, Architectural invariants):
 
   * a hypothesis stated *inside* the subproof that introduced the constant --
     a `(Premise)` line nested in a `Fresh Variable` subproof or in an
