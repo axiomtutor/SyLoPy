@@ -354,6 +354,18 @@ Names reserved as set-operation syntax cannot be declared as unrelated symbols.
 In the naive set-theory environment, lower-case `union`, `intersection`, `cross`,
 and `pair` are reserved spellings and are refused in a `Let` declaration.
 
+A function word is not the name of a set in a phrase. Every set-theory phrase that
+reads a set (`A is empty`, `A is finite`, `x is in A`, `A is a subset of B`,
+`A union B`, a display such as `{a, b}`, and so on) and `f is a bijection from A to B`
+refuse one, so a line such as `there is a bijection from A to B`, `there is a finite
+set` or `it is empty` is refused as unrecognized formula syntax; it is not read as a
+claim about an object called `there` or `it`. The words are `there`, `it`, `itself`,
+`this`, `that`, `some`, `any`, `each`, `every`, `all`, `no`, `something`, `anything`,
+`everything` and `nothing`, in any capitalization (the list is `_FUNCTION_WORDS` in
+`source/NaiveSetTheory.py`). A name that only contains one, such as `item`, is a
+name. A `Let` declaration of one of these words is not refused, and core syntax is
+not a phrase: after `Let it be a set.`, `Finite(it)` still names it.
+
 When a phrase of the form `A and B are ...` begins a line or appears as a
 clause in a compound `Let`, SyLoPy first asks the active formula parsers to
 read the whole phrase. If one recognizes it, the phrase is a formula, not a
@@ -757,15 +769,6 @@ proof variables or first-order object terms. The set-theory rules cover
 empty-set cardinality, cardinality-to-finiteness, finite subsets, unions,
 finite products and power sets, cardinal transfer under bijections, and
 cardinal arithmetic for products, power sets, and disjoint unions.
-
-A function word is not a name in the formula forms `A is finite`, `A is infinite`
-and `f is a bijection from A to B`. A line such as `there is a bijection from A to B`,
-`there is a finite set` or `it is finite` is refused as unrecognized formula syntax;
-it is not read as a claim about an object called `there` or `it`. The words are
-`there`, `it`, `itself`, `this`, `that`, `some`, `any`, `each`, `every`, `all`, `no`,
-`something`, `anything`, `everything` and `nothing`, in any capitalization (the list
-is `_FUNCTION_WORDS` in `source/NaiveSetTheory.py`). A name that only contains one,
-such as `item`, is a name.
 
 Features explicitly deferred:
 

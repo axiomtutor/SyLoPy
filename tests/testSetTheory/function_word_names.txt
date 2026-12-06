@@ -1,8 +1,9 @@
-# Issue 185: a function word is not the name of an object in "X is finite" or in
-# "X is a bijection from A to B".  A line that puts one there is left unrecognized,
-# because the proof language has no phrase for "there is a bijection" or "it is
-# finite".  It used to be read as a claim about an object called `there` or `it`,
-# and refused only because nobody had declared that object.
+# Issue 185: a function word is not the name of a set.  Every phrase that reads a
+# set term ("A is empty", "x is in A", "A union B", {a, b}, and so on) and the
+# bijection phrase "f is a bijection from A to B" leave a line that puts one in a
+# name's place unrecognized, because the proof language has no phrase for "there
+# is a bijection" or "it is empty".  Such a line used to be read as a claim about
+# an object called `there` or `it`, and refused only because nobody had declared it.
 
 # 1: "there is a bijection from A to B" is not a claim about an object called there
 ## Invalid: the sentence is not in the proof language; it is not read as a claim about a set called there.
@@ -38,21 +39,42 @@
 2. f is a bijection from A to itself. (Premise)
 3. Bijection(f, A, A). (Reiteration from 2)
 
-# 6: Control: a declared set is finite
+# 6: "it is empty" does not refer back to a set, in any phrase
+## Invalid: the pronoun is not a name in the emptiness phrase either.
+### then A is empty.
+1. Let A be a set. (Declaration)
+2. it is empty. (Premise)
+3. A is empty. (Reiteration from 2)
+
+# 7: "B is a subset of it" does not name the larger set
+## Invalid: the pronoun is not the name of a set, as the second set of a subset phrase either.
+### then B is a subset of A.
+1. Let A, B be sets. (Declaration)
+2. B is a subset of it. (Premise)
+3. B is a subset of A. (Reiteration from 2)
+
+# 8: "A union it" does not name an operand
+## Invalid: the pronoun is not the name of a set, as an operand of an operation either.
+### then A union B is empty.
+1. Let A, B be sets. (Declaration)
+2. A union it is empty. (Premise)
+3. A union B is empty. (Reiteration from 2)
+
+# 9: Control: a declared set is finite
 ## Proof that
 ### then A is finite.
 1. Let A be a set. (Declaration)
 2. A is finite. (Premise)
 3. A is finite. (Reiteration from 2)
 
-# 7: Control: a declared function names a bijection between declared sets
+# 10: Control: a declared function names a bijection between declared sets
 ## Proof that
 ### then f is a bijection from A to B.
 1. Let A, B, f be sets. (Declaration)
 2. f is a bijection from A to B. (Premise)
 3. f is a bijection from A to B. (Reiteration from 2)
 
-# 8: Control: a name that contains a function word is still a name
+# 11: Control: a name that contains a function word is still a name
 ## Proof that
 ### then item is infinite.
 1. Let item, there2, some_set be sets. (Declaration)
@@ -60,7 +82,15 @@
 3. there2 is a bijection from item to some_set. (Premise)
 4. item is infinite. (Reiteration from 2)
 
-# 9: Control: the single letter a is a name, not an article
+# 12: Control: names that contain a function word are names in the other phrases too
+## Proof that
+### then item is empty.
+1. Let item, there2, some_set be sets. (Declaration)
+2. item is empty. (Premise)
+3. there2 is a subset of some_set. (Premise)
+4. item is empty. (Reiteration from 2)
+
+# 13: Control: the single letter a is a name, not an article
 ## Proof that
 ### then a is finite.
 1. Let a be a set. (Declaration)
