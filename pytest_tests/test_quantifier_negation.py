@@ -84,6 +84,8 @@ REFUSED_BUT_EQUIVALENT = [
     ("a bound variable the body never uses is renamed", Not(ForAll("x", A)), Exists("y", Not(A))),
     ("the duality form of forall needs two lines", ForAll("x", P(x)), Not(Exists("x", Not(P(x))))),
     ("the duality form of exists needs two lines", Exists("x", P(x)), Not(ForAll("x", Not(P(x))))),
+    ("two laws at nested positions need two lines",
+     Not(ForAll("x", Exists("y", R(x, y)))), Exists("x", ForAll("y", Not(R(x, y))))),
     ("a negated quantifier and a double negation", Not(ForAll("x", Not(P(x)))), Exists("x", P(x))),
     ("the same line again", Not(ForAll("x", P(x))), Not(ForAll("x", P(x)))),
 ]
