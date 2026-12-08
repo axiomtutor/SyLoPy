@@ -2126,12 +2126,16 @@ class UniquenessRule(InferenceRule):
 # ==========================================================================
 #
 # PropositionalEquivalenceRule lets a proof rewrite a formula using one of
-# four classic propositional laws -- Double Negation, De Morgan's, Material
-# Implication, and Distribution -- applied anywhere inside the formula tree,
-# not just at the top level. `_equivalent_by_substitution` is the entry
-# point: it first tries all four laws at the current node, and if none
-# match, recurses into corresponding children (same connective, same
-# number of children) looking for the rewrite deeper in the tree.
+# the classic laws -- Double Negation, De Morgan's, Material Implication, and
+# Distribution for the connectives, and Quantifier Negation (`not forall x, B`
+# <-> `exists x, not B`, `not exists x, B` <-> `forall x, not B`) -- applied
+# anywhere inside the formula tree, not just at the top level.
+# `_equivalent_by_substitution` is the entry point: it first tries all the
+# laws at the current node, and if none match, recurses into corresponding
+# children (same connective, same number of children) looking for the
+# rewrite deeper in the tree. The rule keeps its name from the four laws it
+# began with; the quantifier laws were added to it, not given a rule of their
+# own, so that every name that cites one law cites them all.
 
 def _match_double_negation(f1: fl.Formula, f2: fl.Formula) -> bool:
     """`A` <-> `not not A`, checked in whichever direction f1/f2 are given.
@@ -2161,6 +2165,35 @@ def _match_demorgan(f1: fl.Formula, f2: fl.Formula) -> bool:
         return False
     return one_way(f1, f2) or one_way(f2, f1)
 
+def _match_quantifier_negation(f1: fl.Formula, f2: fl.Formula) -> bool:
+    """Quantifier Negation, checked in whichever direction f1/f2 are given:
+    `not (forall x, B)` <-> `exists x, not B`
+    `not (exists x, B)` <-> `forall x, not B`
+
+    The bound variable is the same name on both sides (this system does not
+    rename bound variables) and the body `B` is the same formula; `B` may
+    mention `x` or not, and may be any formula, quantified ones included.
+    Only the negation and the quantifier trade places: `not (forall x, B)`
+    is not `forall x, not B`, and the duality forms
+    `forall x, B` <-> `not (exists x, not B)` take two lines (Double
+    Negation, then this law), as De Morgan's laws do for `A and B`.
+
+    Example: matches `not (forall x, P(x))` against `exists x, not P(x)`.
+    """
+    def one_way(a, b):
+        if not isinstance(a, fl.Not):
+            return False
+        inner = a.sub
+        if isinstance(inner, fl.ForAll):
+            dual = fl.Exists
+        elif isinstance(inner, fl.Exists):
+            dual = fl.ForAll
+        else:
+            return False
+        return (isinstance(b, dual) and b.var == inner.var
+                and isinstance(b.body, fl.Not) and _ast_eq(b.body.sub, inner.body))
+    return one_way(f1, f2) or one_way(f2, f1)
+
 def _match_material_implication(f1: fl.Formula, f2: fl.Formula) -> bool:
     """`A -> B` <-> `(not A) or B`.
 
@@ -2168,7 +2201,7 @@ def _match_material_implication(f1: fl.Formula, f2: fl.Formula) -> bool:
     Or's first disjunct must be the negated antecedent and its second the
     plain consequent. `B or (not A)` (disjuncts swapped) will *not* match
     `A -> B`, since this substitution system has no separate notion of
-    commutativity for `and`/`or` (each of the four match_* functions here
+    commutativity for `and`/`or` (each of the match_* functions here
     checks a specific shape, not "up to reordering"). Route around this by
     citing the disjunction already in `(not A) or B` order, e.g. via
     testProofs/conditional_contradiction.txt's use of this law.
@@ -2213,10 +2246,10 @@ def _match_distribution(f1: fl.Formula, f2: fl.Formula) -> bool:
 
 def _equivalent_by_substitution(old: fl.Formula, new: fl.Formula) -> bool:
     """True if `new` can be reached from `old` by applying one or more of
-    the four laws above, anywhere in the formula tree (possibly at several
+    the laws above, anywhere in the formula tree (possibly at several
     positions at once).
 
-    First tries all four laws at the *top* level (`old` vs `new` as whole
+    First tries all the laws at the *top* level (`old` vs `new` as whole
     formulas). If none match, decomposes both into their immediate
     children -- requiring the same connective and, for quantifiers, the
     same bound variable name (this system does not rename bound variables,
@@ -2235,9 +2268,13 @@ def _equivalent_by_substitution(old: fl.Formula, new: fl.Formula) -> bool:
     (the top connective is `Or`, not `Not`) -- it matches because the
     first disjunct is unchanged and the second differs by exactly a
     Double Negation rewrite. This is exactly how
-    testProofs/demorgan_doublenega.txt's line 3 is justified.
+    testProofs/demorgan_doublenega.txt's line 3 is justified. The same
+    descent goes through a quantifier: `forall y, not (forall x, R(x, y))`
+    becomes `forall y, exists x, not R(x, y)` because the binder `forall y`
+    is unchanged and its body differs by exactly a Quantifier Negation.
     """
     if (_match_double_negation(old, new) or _match_demorgan(old, new) or
+        _match_quantifier_negation(old, new) or
         _match_material_implication(old, new) or _match_distribution(old, new)):
         return True
 
@@ -2265,8 +2302,8 @@ def _equivalent_by_substitution(old: fl.Formula, new: fl.Formula) -> bool:
 
 class PropositionalEquivalenceRule(InferenceRule):
     """From `A`, infer any `B` reachable from `A` by Double Negation,
-    De Morgan's, Material Implication, or Distribution (see
-    `_equivalent_by_substitution` above for exactly what that means).
+    De Morgan's, Material Implication, Distribution, or Quantifier Negation
+    (see `_equivalent_by_substitution` above for exactly what that means).
 
     Example (testProofs/demorgan_doublenega.txt)::
 
@@ -2274,12 +2311,15 @@ class PropositionalEquivalenceRule(InferenceRule):
         2. not A or not (not B). (De Morgans from 1)
         3. not A or B. (Double Negation from 2)
 
-    ProofParser routes several rule-name phrases here -- "De Morgans",
-    "Distribution", "Double Negation", any phrase containing "equiv"
-    (including "Conditional Equivalence" -- see
-    `ProofParser.parse_justification`) -- since all four laws are checked
-    by the same underlying function regardless of which specific law a
-    proof's justification text names.
+    Quantifier Negation turns `not (forall x, P(x))` into
+    `exists x, not P(x)` and `not (exists x, P(x))` into
+    `forall x, not P(x)`, and back (testProofs/quantifier_negation.txt).
+
+    ProofJustification routes several rule-name phrases here -- "De Morgans",
+    "Distribution", "Double Negation", "Quantifier Negation", "Equivalence"
+    and the others in its `_alias_map` -- since all the laws are checked by
+    the same underlying function regardless of which specific law a proof's
+    justification text names.
     """
     name = "PropositionalEquivalence"
     premise_arity = 1
