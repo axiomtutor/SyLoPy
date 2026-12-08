@@ -104,8 +104,7 @@ def test_other_steps_are_refused(label, old, new):
 
 
 def test_a_step_accepted_one_way_is_accepted_the_other_way_too():
-    # Each law is an equivalence, so both directions are accepted for every accepted step
-    # that rewrites exactly one law; the one-sidedness of the rule is not in the laws.
+    # Each law is an equivalence, so every accepted step is accepted in the other direction too.
     for label, old, new in ACCEPTED:
         assert applies(new, old), label
 
