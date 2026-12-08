@@ -460,7 +460,9 @@ Citation lists accept forms such as `Modus Ponens from 2, 3`, `Modus Ponens, 2, 
 | Transitivity | Transitivity Rule |
 | Reflexivity | Reflexivity Rule |
 | Algebra | Algebraic Manipulation |
-| De Morgan | De Morgan's; De Morgans; De Morgan's Laws; Distribution; Distributivity; Double Negation; Propositional Equivalence; Logical Equivalence; Equivalence; Conditional Equivalence |
+| De Morgan | De Morgan's; De Morgans; De Morgan's Laws; Distribution; Distributivity; Double Negation; Quantifier Negation; Quantifier Negation Rule; Quantifier De Morgan; Negation of Quantifiers; Propositional Equivalence; Logical Equivalence; Equivalence; Conditional Equivalence |
+
+The `De Morgan` row is one rule, and every spelling in it cites the same rule. It rewrites one cited line into another by Double Negation, De Morgan's laws, Material Implication (`A -> B` and `(not A) or B`, in that order), Distribution, or Quantifier Negation, anywhere inside the line: `not (forall x, P(x))` and `exists x, not P(x)`, and `not (exists x, P(x))` and `forall x, not P(x)`, each in both directions. The bound variable keeps its name (`exists y, not P(y)` does not follow from `not (forall x, P(x))`), and the body stays the same formula. A line rewrites by one law at each position, though several separate positions may change at once, so `forall x, P(x)` becomes `not (exists x, not P(x))` in two lines: `forall x, not not P(x)` by Double Negation, then the result by Quantifier Negation. Because one rule checks all its laws, a spelling that names one law also cites the others.
 
 ### Theory-rule names and placeholders
 

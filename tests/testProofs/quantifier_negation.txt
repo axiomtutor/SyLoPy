@@ -1,0 +1,159 @@
+(*
+Quantifier Negation: the kernel's equivalence rule turns `not (forall x, B)` into
+`exists x, not B` and `not (exists x, B)` into `forall x, not B`, and back, anywhere
+in a line. It is cited as (Quantifier Negation from N); the names of the rule's other
+laws (De Morgans, Double Negation, Equivalence) cite it too.
+
+The rule keeps the bound variable's name and moves nothing but the negation and the
+quantifier, so a step that renames the variable, keeps the quantifier, or needs a
+second law is refused; the invalid proofs below are refused for the reason their title
+names, and pytest_tests/test_quantifier_negation.py pins each message.
+*)
+
+# 1: If not every object satisfies P, some object fails P
+## Proof that
+### if P is a predicate such that: not (forall x, P(x)).
+### then exists x, not P(x).
+
+1. Let P be a predicate such that: not (forall x, P(x)). (Premise)
+2. exists x, not P(x). (Quantifier Negation from 1)
+
+# 2: If some object fails P, not every object satisfies P
+## Proof that
+### if P is a predicate such that: exists x, not P(x).
+### then not (forall x, P(x)).
+
+1. Let P be a predicate such that: exists x, not P(x). (Premise)
+2. not (forall x, P(x)). (Quantifier Negation from 1)
+
+# 3: If no object satisfies P, every object fails P
+## Proof that
+### if P is a predicate such that: not (exists x, P(x)).
+### then forall x, not P(x).
+
+1. Let P be a predicate such that: not (exists x, P(x)). (Premise)
+2. forall x, not P(x). (Quantifier Negation from 1)
+
+# 4: If every object fails P, no object satisfies P
+## Proof that
+### if P is a predicate such that: forall x, not P(x).
+### then not (exists x, P(x)).
+
+1. Let P be a predicate such that: forall x, not P(x). (Premise)
+2. not (exists x, P(x)). (Quantifier Negation from 1)
+
+# 5: Every object satisfies P exactly when no object fails it (two lines: Double Negation, then Quantifier Negation)
+## Proof that
+### if P is a predicate such that: forall x, P(x).
+### then not (exists x, not P(x)).
+
+1. Let P be a predicate such that: forall x, P(x). (Premise)
+2. forall x, not not P(x). (Double Negation from 1)
+3. not (exists x, not P(x)). (Quantifier Negation from 2)
+
+# 6: Some object satisfies P exactly when not every object fails it (two lines)
+## Proof that
+### if P is a predicate such that: exists x, P(x).
+### then not (forall x, not P(x)).
+
+1. Let P be a predicate such that: exists x, P(x). (Premise)
+2. exists x, not not P(x). (Double Negation from 1)
+3. not (forall x, not P(x)). (Quantifier Negation from 2)
+
+# 7: The negation of "every x has a y" is "some x has no y", and again under the quantifier (two lines)
+## Proof that
+### if R is a predicate such that: not (forall x, exists y, R(x, y)).
+### then exists x, forall y, not R(x, y).
+
+1. Let R be a predicate such that: not (forall x, exists y, R(x, y)). (Premise)
+2. exists x, not (exists y, R(x, y)). (Quantifier Negation from 1)
+3. exists x, forall y, not R(x, y). (Quantifier Negation from 2)
+
+# 8: The law works under a quantifier that stays put, and the free variable is untouched
+## Proof that
+### if R is a predicate such that: forall y, not (forall x, R(x, y)).
+### then forall y, exists x, not R(x, y).
+
+1. Let R be a predicate such that: forall y, not (forall x, R(x, y)). (Premise)
+2. forall y, exists x, not R(x, y). (Quantifier Negation from 1)
+
+# 9: Not every object satisfies P, and Q implies P, so some object fails Q
+## Proof that
+### then exists x, not Q(x).
+
+1. Let P, Q be predicates. (Declaration)
+2. not (forall x, P(x)). (Premise)
+3. forall x, (Q(x) -> P(x)). (Premise)
+4. exists x, not P(x). (Quantifier Negation from 2)
+5. Let w be an object. (Declare)
+6. exists x, not Q(x). (Existential Elimination from 4, subproof below)
+begin subproof
+ 6.1. not P(w). (Assumption for Existential Elimination)
+ 6.2. Q(w) -> P(w). (Universal Instantiation from 3)
+ 6.3. not Q(w). (Modus Tollens from 6.2, 6.1)
+ 6.4. exists x, not Q(x). (Existential Introduction from 6.3)
+end subproof
+
+# 10: The names of the equivalence rule's other laws cite Quantifier Negation too
+## Proof that
+### if P is a predicate such that: not (forall x, P(x)).
+### then exists x, not P(x).
+
+1. Let P be a predicate such that: not (forall x, P(x)). (Premise)
+2. exists x, not P(x). (De Morgans from 1)
+
+# 11: Negation moved inside without flipping the quantifier
+## Invalid: `not (forall x, P(x))` is not `forall x, not P(x)`; the quantifier must change with the negation.
+### if P is a predicate such that: not (forall x, P(x)).
+### then forall x, not P(x).
+
+1. Let P be a predicate such that: not (forall x, P(x)). (Premise)
+2. forall x, not P(x). (Quantifier Negation from 1)
+
+# 12: Negation moved inside an existential without flipping the quantifier
+## Invalid: `not (exists x, P(x))` is not `exists x, not P(x)`.
+### if P is a predicate such that: not (exists x, P(x)).
+### then exists x, not P(x).
+
+1. Let P be a predicate such that: not (exists x, P(x)). (Premise)
+2. exists x, not P(x). (Quantifier Negation from 1)
+
+# 13: The bound variable is renamed
+## Invalid: the rule keeps the bound variable's name, so `exists y, not P(y)` is not reached from `not (forall x, P(x))`.
+### if P is a predicate such that: not (forall x, P(x)).
+### then exists y, not P(y).
+
+1. Let P be a predicate such that: not (forall x, P(x)). (Premise)
+2. exists y, not P(y). (Quantifier Negation from 1)
+
+# 14: A free variable is captured by the new quantifier
+## Invalid: `exists y, not R(y, y)` changes what the line says; the free y of `R(x, y)` is not the bound x.
+### if R is a predicate such that: not (forall x, R(x, y)).
+### then exists y, not R(y, y).
+
+1. Let R be a predicate such that: not (forall x, R(x, y)). (Premise)
+2. exists y, not R(y, y). (Quantifier Negation from 1)
+
+# 15: The body changes
+## Invalid: `exists x, not Q(x)` does not follow from `not (forall x, P(x))`.
+### if P, Q are predicates such that: not (forall x, P(x)).
+### then exists x, not Q(x).
+
+1. Let P, Q be predicates such that: not (forall x, P(x)). (Premise)
+2. exists x, not Q(x). (Quantifier Negation from 1)
+
+# 16: The duality form needs two lines
+## Invalid: `forall x, P(x)` to `not (exists x, not P(x))` takes Double Negation and then Quantifier Negation; one line applies one law.
+### if P is a predicate such that: forall x, P(x).
+### then not (exists x, not P(x)).
+
+1. Let P be a predicate such that: forall x, P(x). (Premise)
+2. not (exists x, not P(x)). (Quantifier Negation from 1)
+
+# 17: A negated quantifier and a double negation in one line
+## Invalid: `not (forall x, not P(x))` to `exists x, P(x)` takes Quantifier Negation and then Double Negation; one line applies one law.
+### if P is a predicate such that: not (forall x, not P(x)).
+### then exists x, P(x).
+
+1. Let P be a predicate such that: not (forall x, not P(x)). (Premise)
+2. exists x, P(x). (Quantifier Negation from 1)
